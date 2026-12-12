@@ -167,8 +167,10 @@ logged-in user. Without these settings the site is read-only.
    - **confidential** client, callback URL `https://edw.toolforge.org/`;
    - grants: basic rights, **edit existing pages**, **create, edit, and move
      pages** (the keyword page `User:<name>/edw` may not exist yet).
-   A consumer has one callback URL: register a second one with
-   `http://localhost:5173/` for local development.
+   A consumer has one callback URL: register a second one for local
+   development, with `http://localhost:8079/oauth/wikimedia/success`. Any
+   path of the site works as callback: the app finishes the login and goes
+   back to the page where it started.
 2. Add the client id and secret to `~/www/js/.env` (see `.env.example`):
    `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`,
    `OAUTH_REDIRECT_URI=https://edw.toolforge.org/`, and `CONTACT`.
@@ -190,5 +192,10 @@ refused.
 
 ## Local development
 
-`npm run dev` serves the app and `public/data/elites.json`. To try the
+`npm run dev` serves the app and `public/data/elites.json` on
+<http://localhost:8079/> (it refuses to start on another port). For login,
+put the local consumer in `.env`, `VITE_OAUTH_CLIENT_ID`,
+`VITE_OAUTH_REDIRECT_URI=http://localhost:8079/oauth/wikimedia/success`,
+`OAUTH_CLIENT_SECRET` and `INSECURE_COOKIES=1`, and run `npm run server`
+next to it. To try the
 production server: `npm run build && npm start`, then <http://localhost:8787/>.

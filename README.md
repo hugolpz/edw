@@ -17,7 +17,7 @@ Live: <https://edw.toolforge.org/> (deployment: `DEPLOY.md`).
 ## Scripts
 
 - `npm install`
-- `npm run dev`: start the dev server (<http://localhost:5173/>)
+- `npm run dev`: start the dev server (<http://localhost:8079/>, fixed port: the local OAuth consumer is registered for it)
 - `npm test`: run unit tests
 - `npm run build`: production build into `dist/`
 - `npm start`: serve `dist/` and the dataset (production server, port `PORT`, default 8787)

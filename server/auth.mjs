@@ -1,7 +1,7 @@
 // Wikimedia OAuth 2.0 (confidential consumer) for the Investigator, adapted
 // from CategoryDownloader. The client secret and the refresh token (httpOnly
 // cookie) stay on the server; the browser only holds a short-lived access token.
-// Disabled when OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET or OAUTH_REDIRECT_URI is missing:
+// Disabled when the client id, the secret or the callback URL is missing:
 // /auth/config then answers { enabled: false } and the site stays read-only.
 const TOKEN_URL = 'https://meta.wikimedia.org/w/rest.php/oauth2/access_token'
 const COOKIE = 'edw_rt'
@@ -24,11 +24,20 @@ async function readBody(req) {
   return chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {}
 }
 
-export function createAuth({ env, json, requestedWith }) {
-  const clientId = env.OAUTH_CLIENT_ID
+/**
+ * OAuth settings from the environment. The public values may also use the
+ * VITE_ names of the other WikiTools; the secret is read only from
+ * OAUTH_CLIENT_SECRET, since Vite would put any VITE_ value in the browser bundle.
+ */
+export function oauthSettings(env) {
+  const clientId = env.OAUTH_CLIENT_ID || env.VITE_OAUTH_CLIENT_ID
   const clientSecret = env.OAUTH_CLIENT_SECRET
-  const redirectUri = env.OAUTH_REDIRECT_URI
-  const enabled = !!(clientId && clientSecret && redirectUri)
+  const redirectUri = env.OAUTH_REDIRECT_URI || env.VITE_OAUTH_REDIRECT_URI
+  return { clientId, clientSecret, redirectUri, enabled: !!(clientId && clientSecret && redirectUri) }
+}
+
+export function createAuth({ env, json, requestedWith }) {
+  const { clientId, clientSecret, redirectUri, enabled } = oauthSettings(env)
   const secure = env.INSECURE_COOKIES ? '' : '; Secure'
   const refreshCookie = (value, maxAge) => `${COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/auth${secure}; Max-Age=${maxAge}`
 

@@ -5,3 +5,8 @@ data/fetch.log
 public/data/
 .env
 .deploy/
+
+# Editor swap files (may hold .env secrets)
+*.swp
+*.swo
+*~

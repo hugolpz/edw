@@ -34,6 +34,8 @@ export const useAuthStore = defineStore('auth', () => {
       if (token.value) await loadUser()
     } catch (e) {
       error.value = e.message
+      // A failed callback (/oauth/wikimedia/success?code=…) must not stay in the address bar.
+      if (new URLSearchParams(search).has('code')) history.replaceState(null, '', import.meta.env.BASE_URL)
     } finally {
       ready.value = true
     }
