@@ -1,0 +1,82 @@
+[
+  {
+    "qid": "Q212",
+    "name": "Ukraine",
+    "iso": "804"
+  },
+  {
+    "qid": "Q218",
+    "name": "Romania",
+    "iso": "642"
+  },
+  {
+    "qid": "Q219",
+    "name": "Bulgaria",
+    "iso": "100"
+  },
+  {
+    "qid": "Q36",
+    "name": "Poland",
+    "iso": "616"
+  },
+  {
+    "qid": "Q159",
+    "name": "Russia",
+    "iso": "643"
+  },
+  {
+    "qid": "Q43",
+    "name": "Turkey",
+    "iso": "792"
+  },
+  {
+    "qid": "Q184",
+    "name": "Belarus",
+    "iso": "112"
+  },
+  {
+    "qid": "Q403",
+    "name": "Serbia",
+    "iso": "688"
+  },
+  {
+    "qid": "Q214",
+    "name": "Slovakia",
+    "iso": "703"
+  },
+  {
+    "qid": "Q28",
+    "name": "Hungary",
+    "iso": "348"
+  },
+  {
+    "qid": "Q20",
+    "name": "Norway",
+    "iso": "578"
+  },
+  {
+    "qid": "Q34",
+    "name": "Sweden",
+    "iso": "752"
+  },
+  {
+    "qid": "Q33",
+    "name": "Finland",
+    "iso": "246"
+  },
+  {
+    "qid": "Q191",
+    "name": "Estonia",
+    "iso": "233"
+  },
+  {
+    "qid": "Q211",
+    "name": "Latvia",
+    "iso": "428"
+  },
+  {
+    "qid": "Q37",
+    "name": "Lithuania",
+    "iso": "440"
+  }
+]

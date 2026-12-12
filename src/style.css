@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Cockpit theme. Chart colors are in src/theme.js (validated dark palette). */
+:root {
+  color-scheme: dark;
+  --plane: #0b0b0b;
+  --surface: #191919;
+  --ink: #efefef;
+  --ink-2: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --hud: #338ced;
+  --hud-dim: rgba(51, 140, 237, 0.35);
+}
+
+body.cockpit {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at top, rgba(51, 140, 237, 0.08), transparent 60%),
+    var(--plane);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer components {
+  .hud-panel {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    padding: 14px 16px 16px;
+  }
+  /* corner brackets */
+  .hud-panel::before,
+  .hud-panel::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--hud);
+    border-style: solid;
+    pointer-events: none;
+  }
+  .hud-panel::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-top-left-radius: 6px; }
+  .hud-panel::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; border-bottom-right-radius: 6px; }
+
+  .hud-label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .hud-title {
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .hud-control {
+    background: #111;
+    border: 1px solid var(--axis);
+    border-radius: 4px;
+    color: var(--ink);
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+  .hud-control:focus-visible { outline: 2px solid var(--hud); outline-offset: 1px; }
+  .hud-button {
+    border: 1px solid var(--hud);
+    color: var(--ink);
+    background: rgba(51, 140, 237, 0.12);
+    border-radius: 4px;
+    padding: 5px 12px;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .hud-button:hover { background: rgba(51, 140, 237, 0.25); }
+  .num { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

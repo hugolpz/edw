@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancel an older run of the same branch/PR when a new commit arrives.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Test, build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22] # Vite 8 needs Node >= 20.19 (package.json "engines")
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Unit tests (Vitest)
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      # The data commands must at least start and refuse a bad QID, with no network call.
+      - name: Data commands smoke test
+        run: |
+          if npm run --silent add-country -- not-a-qid 2>err.txt; then echo "bad QID accepted"; exit 1; fi
+          grep -q 'Expected a Wikidata QID' err.txt
+
+      # Starts the real server and checks what it serves. No Wikidata, Toolforge or secret needed.
+      - name: Server smoke test
+        env:
+          PORT: 8787
+        run: |
+          node server/index.mjs &
+          server_pid=$!
+          trap 'kill $server_pid' EXIT
+          for i in $(seq 1 20); do
+            curl -fsS http://localhost:8787/version >/dev/null 2>&1 && break
+            sleep 0.5
+          done
+          page="$(curl -fsS http://localhost:8787/)"
+          # here-strings, not pipes: with `pipefail`, `grep -q` closing a pipe early can fail a good run
+          grep -q '<div id="app">' <<<"$page"
+          # No dataset in CI: the data path must answer 404, not the home page.
+          code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/data/elites.json)"
+          [ "$code" = "404" ] || { echo "GET /data/elites.json answered $code, expected 404"; exit 1; }
+          # Without DEPLOY_SECRET the deploy endpoint must not exist.
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8787/deploy)"
+          [ "$code" = "404" ] || { echo "POST /deploy answered $code, expected 404"; exit 1; }
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8787/no-such-path)"
+          [ "$code" = "405" ] || { echo "POST /no-such-path answered $code, expected 405"; exit 1; }
+          # Paths that climb out of dist/ get the app page, never a project file.
+          leak="$(curl -s --path-as-is http://localhost:8787/data/../package.json)"
+          if grep -q '"devDependencies"' <<<"$leak"; then echo "package.json served"; exit 1; fi
+
+  # Continuous deployment: only after every check passed, only for pushes to main.
+  # No SSH key or Toolforge password in GitHub: the job uploads the release to the
+  # running service, signed with a shared secret (HMAC). See DEPLOY.md.
+  deploy:
+    name: Deploy to Toolforge
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hugolpz/edw'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production # holds DEPLOY_SECRET and DEPLOY_URL
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false # never interrupt a deploy half way
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      # The release holds the app, the server and the data commands; never the
+      # dataset (public/data/) or the query cache (data/raw/), which stay on Toolforge.
+      - name: Package the release
+        run: |
+          printf '{"sha":"%s","builtAt":"%s"}\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/version.json
+          rm -rf dist/data
+          tar -czf release.tgz dist server scripts src queries package.json
+          ls -l release.tgz
+
+      - name: Upload to Toolforge
+        env:
+          DEPLOY_SECRET: ${{ secrets.DEPLOY_SECRET }}
+          DEPLOY_URL: ${{ vars.DEPLOY_URL }} # https://edw.toolforge.org
+        run: |
+          set -euo pipefail
+          ts="$(( $(date +%s) * 1000 ))"
+          sig="$({ printf '%s.' "$ts"; cat release.tgz; } | openssl dgst -sha256 -hmac "$DEPLOY_SECRET" -r | cut -d' ' -f1)"
+          response="$(curl -fsS --max-time 120 -X POST "$DEPLOY_URL/deploy" \
+            -H "X-Deploy-Timestamp: $ts" \
+            -H "X-Deploy-Signature: sha256=$sig" \
+            -H "Content-Type: application/gzip" \
+            --data-binary @release.tgz)"
+          echo "Server answered: ${response:0:200}"
+          if ! grep -qF '"ok":true' <<<"$response"; then
+            echo "The server did not confirm the install. Is the server running with DEPLOY_SECRET set in .env?" >&2
+            exit 1
+          fi
+
+      # The server restarts itself after installing; wait until it reports this commit.
+      - name: Wait for the new version
+        env:
+          DEPLOY_URL: ${{ vars.DEPLOY_URL }}
+        run: |
+          for i in $(seq 1 36); do
+            version="$(curl -fsS --max-time 10 "$DEPLOY_URL/version" 2>/dev/null || true)"
+            if grep -qF "$GITHUB_SHA" <<<"$version"; then echo "Live: $version"; exit 0; fi
+            echo "Waiting for $GITHUB_SHA (got: ${version:-no answer})"
+            sleep 5
+          done
+          echo "The new version did not come up within 3 minutes" >&2
+          exit 1

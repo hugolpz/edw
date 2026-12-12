@@ -1,0 +1,17 @@
+# Deceased people of one country with an occupation in one activity group.
+# Placeholders, filled by scripts/fetch-data.js:
+#   {{COUNTRY}}      country QID (P27 country of citizenship)
+#   {{OCCUPATIONS}}  occupation QIDs (P106), as "wd:Q1 wd:Q2"
+# Birth date, cause, manner and net worth are optional so that missing
+# values are recorded as missing instead of dropping the person.
+SELECT ?person ?personLabel ?dob ?dod ?occ ?cause ?manner ?netWorth WHERE {
+  VALUES ?occ { {{OCCUPATIONS}} }
+  ?person wdt:P106 ?occ ;
+          wdt:P27 wd:{{COUNTRY}} ;
+          wdt:P570 ?dod .
+  OPTIONAL { ?person wdt:P569 ?dob . }
+  OPTIONAL { ?person wdt:P509 ?cause . }
+  OPTIONAL { ?person wdt:P1196 ?manner . }
+  OPTIONAL { ?person wdt:P2218 ?netWorth . }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}

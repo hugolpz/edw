@@ -1,0 +1,7 @@
+node_modules/
+dist/
+data/raw/
+data/fetch.log
+public/data/
+.env
+.deploy/

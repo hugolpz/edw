@@ -1,0 +1,42 @@
+{
+  "name": "edw",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "add-country": "node scripts/countries.js add",
+    "fetch-country": "node scripts/countries.js fetch",
+    "refresh-country": "node scripts/countries.js refresh",
+    "refresh-countries": "node scripts/countries.js refresh-all",
+    "fetch-countries": "node scripts/countries.js build",
+    "fetch-data": "node scripts/countries.js build",
+    "start": "node server/index.mjs",
+    "server": "node server/index.mjs"
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.2",
+    "pinia": "^2.2.0",
+    "topojson-client": "^3.1.0",
+    "vue": "^3.5.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.14",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "vue-demi@0.14.10": true
+  },
+  "description": "Elite Mortality Watch: surveillance of abnormal causes of death among elites, from Wikidata",
+  "engines": {
+    "node": ">=20.19"
+  }
+}

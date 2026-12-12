@@ -1,0 +1,19 @@
+{
+  "head": { "vars": ["cause", "causeLabel", "icd", "parents"] },
+  "results": {
+    "bindings": [
+      {
+        "cause": { "type": "uri", "value": "http://www.wikidata.org/entity/Q12078" },
+        "causeLabel": { "type": "literal", "xml:lang": "en", "value": "cancer" },
+        "icd": { "type": "literal", "value": "C00-C97" },
+        "parents": { "type": "literal", "value": "disease|neoplasm" }
+      },
+      {
+        "cause": { "type": "uri", "value": "http://www.wikidata.org/entity/Q149086" },
+        "causeLabel": { "type": "literal", "xml:lang": "en", "value": "homicide" },
+        "icd": { "type": "literal", "value": "" },
+        "parents": { "type": "literal", "value": "" }
+      }
+    ]
+  }
+}

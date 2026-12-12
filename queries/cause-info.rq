@@ -1,0 +1,16 @@
+# Label, ICD-10 codes (P494) and direct parent classes of each cause (P509)
+# or manner (P1196) of death. src/domain/classify.js turns these into a type.
+# Placeholder {{CAUSES}}: cause QIDs, as "wd:Q1 wd:Q2".
+SELECT ?cause ?causeLabel
+       (GROUP_CONCAT(DISTINCT ?code; separator="|") AS ?icd)
+       (GROUP_CONCAT(DISTINCT ?parentLabel; separator="|") AS ?parents)
+WHERE {
+  VALUES ?cause { {{CAUSES}} }
+  OPTIONAL { ?cause wdt:P494 ?code . }
+  OPTIONAL {
+    ?cause wdt:P279|wdt:P31 ?parent .
+    ?parent rdfs:label ?parentLabel . FILTER(lang(?parentLabel) = "en")
+  }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". ?cause rdfs:label ?causeLabel . }
+}
+GROUP BY ?cause ?causeLabel

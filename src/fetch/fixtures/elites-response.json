@@ -1,0 +1,31 @@
+{
+  "head": { "vars": ["person", "personLabel", "dob", "dod", "occ", "cause", "manner", "netWorth"] },
+  "results": {
+    "bindings": [
+      {
+        "person": { "type": "uri", "value": "http://www.wikidata.org/entity/Q1001" },
+        "personLabel": { "type": "literal", "xml:lang": "en", "value": "Person A" },
+        "dob": { "type": "literal", "datatype": "http://www.w3.org/2001/XMLSchema#dateTime", "value": "1950-06-15T00:00:00Z" },
+        "dod": { "type": "literal", "datatype": "http://www.w3.org/2001/XMLSchema#dateTime", "value": "2010-06-14T00:00:00Z" },
+        "occ": { "type": "uri", "value": "http://www.wikidata.org/entity/Q82955" },
+        "cause": { "type": "uri", "value": "http://www.wikidata.org/entity/Q12078" }
+      },
+      {
+        "person": { "type": "uri", "value": "http://www.wikidata.org/entity/Q1001" },
+        "personLabel": { "type": "literal", "xml:lang": "en", "value": "Person A" },
+        "dob": { "type": "literal", "datatype": "http://www.w3.org/2001/XMLSchema#dateTime", "value": "1950-06-15T00:00:00Z" },
+        "dod": { "type": "literal", "datatype": "http://www.w3.org/2001/XMLSchema#dateTime", "value": "2010-06-14T00:00:00Z" },
+        "occ": { "type": "uri", "value": "http://www.wikidata.org/entity/Q1930187" },
+        "cause": { "type": "uri", "value": "http://www.wikidata.org/entity/Q12078" }
+      },
+      {
+        "person": { "type": "uri", "value": "http://www.wikidata.org/entity/Q1002" },
+        "personLabel": { "type": "literal", "xml:lang": "en", "value": "Person B" },
+        "dod": { "type": "literal", "datatype": "http://www.w3.org/2001/XMLSchema#dateTime", "value": "1999-01-01T00:00:00Z" },
+        "occ": { "type": "uri", "value": "http://www.wikidata.org/entity/Q43845" },
+        "manner": { "type": "uri", "value": "http://www.wikidata.org/entity/Q171558" },
+        "netWorth": { "type": "literal", "datatype": "http://www.w3.org/2001/XMLSchema#decimal", "value": "1500000000" }
+      }
+    ]
+  }
+}
