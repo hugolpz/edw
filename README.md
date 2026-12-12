@@ -74,7 +74,11 @@ limit the statistics: about 9 in 10 deaths have no recorded cause.
    with death-related categories highlighted), plus Google and Google News
    searches that open in a new tab (the tool does not read search results).
 4. **Keywords**: each biography is scanned for your keywords; every hit is
-   shown with the 6 words before and after. "Scan the first 20 people" counts
+   shown with up to 12 words before and after, within its sentence. Sentences
+   end at Latin and non-Latin marks (Chinese and Japanese 。！？, Hindi ।,
+   Arabic ؟, Urdu ۔, Armenian ։, Amharic ።, Burmese ။, Khmer ។) and at line
+   breaks; initials and abbreviations such as "A. Petrov" or "Dr." do not
+   end a sentence. "Scan the first 20 people" counts
    hits across the list. Logged-in users can save their keywords to their
    Meta page `User:<name>/edw`, and get them back on their next visit.
 5. **Edit Wikidata**: logged-in users add the cause (P509) or manner (P1196)

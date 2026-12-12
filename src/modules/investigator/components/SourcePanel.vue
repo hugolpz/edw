@@ -66,7 +66,7 @@ function saved() {
           <p class="hud-label">{{ hits.length }} keyword hits</p>
           <ol class="mt-1 space-y-1 text-sm">
             <li v-for="h in hits.slice(0, MAX_HITS)" :key="`${h.index}-${h.keyword}`">
-              <span class="text-[var(--ink-2)]">{{ `…${h.before} ` }}</span><mark class="rounded bg-[var(--mark)] px-0.5 text-[var(--ink)]">{{ h.match }}</mark><span class="text-[var(--ink-2)]">{{ ` ${h.after}…` }}</span>
+              <span class="text-[var(--ink-2)]">{{ `${h.cutBefore ? '…' : ''}${h.before}${h.before ? ' ' : ''}` }}</span><mark class="rounded bg-[var(--mark)] px-0.5 text-[var(--ink)]">{{ h.match }}</mark><span class="text-[var(--ink-2)]">{{ `${h.after ? ' ' : ''}${h.after}${h.cutAfter ? '…' : ''}` }}</span>
             </li>
           </ol>
           <p v-if="hits.length > MAX_HITS" class="text-xs text-[var(--ink-2)]">First {{ MAX_HITS }} shown.</p>
