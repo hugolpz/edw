@@ -43,3 +43,32 @@ const DEATH_WORDS = /death|deaths|died|suicide|murder|assassinat|killed|executed
 // "2026 deaths" or "20th-century deaths" only date the death.
 const DATE_ONLY = /^(\d{3,4}s?|\d{1,2}(st|nd|rd|th)-century) deaths$/i
 export const isDeathCategory = (name) => DEATH_WORDS.test(name) && !DATE_ONLY.test(name)
+
+// Links that are never a source for a death: Wikimedia projects, authority
+// files, maps and search tools.
+const NOT_A_SOURCE = /(^|\.)(wikipedia|wikimedia|wikidata|wikiquote|wikisource|wiktionary|mediawiki|toolforge|viaf|isni|worldcat|d-nb|idref|bnf|id\.loc|orcid|openstreetmap|google)\.(org|com|info|fr|gov)$/i
+const DEATH_LINK = /obit|death|died|dies|dead|funeral|nekrolog|necrolog|umer|umr|zmar|smrt|smert|elhunyt|meghalt|död|kuoli|surm|miris|mirė|vefat|öldü|почин|умер|помер|смерт|некролог|zmarł/i
+
+/**
+ * External links of a biography that could serve as a source on Wikidata
+ * (which does not accept Wikipedia itself): Wikimedia, authority-control and
+ * map links dropped, duplicates removed, likely obituaries first.
+ */
+export function sourceCandidates(urls) {
+  const seen = new Set()
+  const kept = []
+  for (const raw of urls) {
+    const url = raw.startsWith('//') ? `https:${raw}` : raw
+    let host
+    try {
+      host = new URL(url).hostname
+    } catch {
+      continue
+    }
+    if (!/^https?:/.test(url) || NOT_A_SOURCE.test(host) || seen.has(url)) continue
+    seen.add(url)
+    kept.push(url)
+  }
+  const deathLike = (u) => DEATH_LINK.test(decodeURIComponent(u))
+  return [...kept.filter(deathLike), ...kept.filter((u) => !deathLike(u))]
+}

@@ -67,13 +67,17 @@ export function createAuth({ env, json, requestedWith }) {
       const { code, code_verifier } = await readBody(req)
       if (!code || !code_verifier) return json(res, 400, { error: 'missing parameters' })
       const { ok, body } = await tokenRequest({ grant_type: 'authorization_code', code, code_verifier, redirect_uri: redirectUri })
+      if (!ok) console.warn(`login refused by Wikimedia: ${body.error ?? 'no token'} ${body.message ?? body.hint ?? ''}`.trim())
       return ok ? sendTokens(res, body) : json(res, 401, { error: body.error ?? 'token_exchange_failed' })
     }
     if (path === '/auth/refresh') {
       const rt = getCookie(req, COOKIE)
       if (!rt) return json(res, 401, { error: 'no_session' })
       const { ok, body } = await tokenRequest({ grant_type: 'refresh_token', refresh_token: rt })
-      if (!ok) return json(res, 401, { error: body.error ?? 'refresh_failed' }, { 'Set-Cookie': refreshCookie('', 0) })
+      if (!ok) {
+        console.warn(`session refresh refused by Wikimedia: ${body.error ?? 'no token'}`)
+        return json(res, 401, { error: body.error ?? 'refresh_failed' }, { 'Set-Cookie': refreshCookie('', 0) })
+      }
       return sendTokens(res, body)
     }
     if (path === '/auth/logout') return json(res, 200, { ok: true }, { 'Set-Cookie': refreshCookie('', 0) })

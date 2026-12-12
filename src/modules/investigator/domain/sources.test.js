@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { wikiLanguages, sourcePages, searchLinks, introOf, isDeathCategory, cleanCategory } from './sources.js'
+import { wikiLanguages, sourcePages, searchLinks, introOf, isDeathCategory, cleanCategory, sourceCandidates } from './sources.js'
 
 describe('wikiLanguages', () => {
   it('puts English first, then the languages of the person’s countries', () => {
@@ -43,5 +43,27 @@ describe('categories', () => {
     expect(isDeathCategory('Russian bankers')).toBe(false)
     expect(isDeathCategory('2026 deaths')).toBe(false) // date only, says nothing about the cause
     expect(isDeathCategory('20th-century deaths')).toBe(false)
+  })
+})
+
+describe('sourceCandidates', () => {
+  it('drops Wikimedia, authority-control and map links, and duplicates', () => {
+    const urls = [
+      'https://www.bbc.com/news/world-europe-123',
+      'https://commons.wikimedia.org/wiki/File:X.jpg',
+      'https://ru.wikipedia.org/wiki/Иван',
+      'https://www.wikidata.org/wiki/Q1',
+      'https://viaf.org/viaf/123',
+      'https://isni.org/isni/000',
+      'https://geohack.toolforge.org/geohack.php?x',
+      'https://www.bbc.com/news/world-europe-123',
+      '//www.example.org/protocol-relative',
+    ]
+    expect(sourceCandidates(urls)).toEqual(['https://www.bbc.com/news/world-europe-123', 'https://www.example.org/protocol-relative'])
+  })
+
+  it('puts links that look like obituaries or death reports first', () => {
+    const urls = ['https://a.org/profile', 'https://b.com/2020/obituary-ivan', 'https://c.ru/news/umer-ivan', 'https://d.pl/zmarl-jan']
+    expect(sourceCandidates(urls).slice(0, 3)).toEqual(['https://b.com/2020/obituary-ivan', 'https://c.ru/news/umer-ivan', 'https://d.pl/zmarl-jan'])
   })
 })

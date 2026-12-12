@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hasValue, buildItemClaim, buildReference, editSummary } from './claims.js'
+import { hasValue, buildItemClaim, buildReference, editSummary, itemValues, editPreview } from './claims.js'
 
 const claim = (rank, id) => ({ rank, mainsnak: { snaktype: 'value', datavalue: { value: { id } } } })
 
@@ -54,5 +54,31 @@ describe('buildReference', () => {
 describe('editSummary', () => {
   it('names the property and the tool', () => {
     expect(editSummary('P509')).toBe('Add cause of death (Elite Mortality Watch investigator)')
+  })
+})
+
+describe('itemValues', () => {
+  it('lists the item values of a property, best rank first, deprecated last', () => {
+    const entity = { claims: { P509: [claim('deprecated', 'Q1'), claim('normal', 'Q2'), claim('preferred', 'Q3')] } }
+    expect(itemValues(entity, 'P509')).toEqual([
+      { qid: 'Q3', rank: 'preferred' },
+      { qid: 'Q2', rank: 'normal' },
+      { qid: 'Q1', rank: 'deprecated' },
+    ])
+  })
+  it('keeps "unknown value" statements, without a qid', () => {
+    expect(itemValues({ claims: { P1196: [{ rank: 'normal', mainsnak: { snaktype: 'somevalue' } }] } }, 'P1196')).toEqual([{ qid: null, rank: 'normal', unknown: true }])
+    expect(itemValues({ claims: {} }, 'P1196')).toEqual([])
+  })
+})
+
+describe('editPreview', () => {
+  it('says in one sentence what will be written', () => {
+    expect(editPreview({ name: 'Ivan Petrov', qid: 'Q42', property: 'P509', value: { qid: 'Q12152', label: 'myocardial infarction' }, referenceUrl: 'https://b.com/obit', today: '2026-12-12' })).toBe(
+      'Ivan Petrov (Q42): cause of death = myocardial infarction (Q12152), reference https://b.com/obit, retrieved 2026-12-12.',
+    )
+    expect(editPreview({ name: 'Ivan Petrov', qid: 'Q42', property: 'P1196', value: { qid: 'Q10737', label: 'suicide' }, referenceUrl: '' })).toBe(
+      'Ivan Petrov (Q42): manner of death = suicide (Q10737), without reference.',
+    )
   })
 })

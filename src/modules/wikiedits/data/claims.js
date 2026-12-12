@@ -16,6 +16,22 @@ export function hasValue(entity, prop) {
   return valued(entity?.claims?.[prop]).some((c) => c.rank !== 'deprecated')
 }
 
+const RANK_ORDER = { preferred: 0, normal: 1, deprecated: 2 }
+
+/** Item values of `prop`, best rank first: [{ qid, rank }], with { qid: null, unknown: true } for "unknown value". */
+export function itemValues(entity, prop) {
+  return (entity?.claims?.[prop] ?? [])
+    .filter((c) => c.mainsnak?.snaktype === 'somevalue' || c.mainsnak?.datavalue?.value?.id)
+    .map((c) => (c.mainsnak.snaktype === 'somevalue' ? { qid: null, rank: c.rank, unknown: true } : { qid: c.mainsnak.datavalue.value.id, rank: c.rank }))
+    .sort((a, b) => RANK_ORDER[a.rank] - RANK_ORDER[b.rank])
+}
+
+/** One sentence saying what a save will write, shown before the user confirms. */
+export function editPreview({ name, qid, property, value, referenceUrl, today = new Date().toISOString().slice(0, 10) }) {
+  const ref = referenceUrl?.trim() ? `reference ${referenceUrl.trim()}, retrieved ${today}` : 'without reference'
+  return `${name} (${qid}): ${EDITABLE[property]} = ${value.label} (${value.qid}), ${ref}.`
+}
+
 export const editSummary = (property) => `Add ${EDITABLE[property]} (Elite Mortality Watch investigator)`
 
 /** Parameters of `action=wbcreateclaim` adding `property` = item `value` to item `qid`. */

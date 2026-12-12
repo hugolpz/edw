@@ -10,6 +10,16 @@ export async function fetchEntity(qid, { props = 'info|labels|claims|sitelinks',
   return entity
 }
 
+/** English labels and descriptions of items: { Q1: { label, description } }. */
+export async function fetchLabels(qids, { signal } = {}) {
+  const ids = [...new Set(qids.filter(Boolean))]
+  if (!ids.length) return {}
+  const json = await readApi(WIKIDATA, { action: 'wbgetentities', ids: ids.slice(0, 50).join('|'), props: 'labels|descriptions', languages: 'en', formatversion: '1' }, { signal })
+  return Object.fromEntries(
+    Object.entries(json.entities ?? {}).map(([id, e]) => [id, { label: e.labels?.en?.value ?? id, description: e.descriptions?.en?.value ?? '' }]),
+  )
+}
+
 /** Wikidata items matching `text`, as [{ qid, label, description }]. */
 export async function searchItems(text, { signal } = {}) {
   if (!text.trim()) return []
@@ -28,10 +38,12 @@ export async function addStatement({ qid, property, value, referenceUrl, token, 
   const csrf = await csrfToken(WIKIDATA, token)
   const created = await relay(WIKIDATA, buildItemClaim({ qid, property, value, baserevid: entity.lastrevid, summary: editSummary(property), token: csrf }), token)
   const statement = created.claim?.id
+  let revid = created.pageinfo?.lastrevid ?? null
   if (referenceUrl && statement) {
-    await relay(WIKIDATA, buildReference({ statement, property, url: referenceUrl, retrieved: today, token: csrf }), token)
+    const referenced = await relay(WIKIDATA, buildReference({ statement, property, url: referenceUrl, retrieved: today, token: csrf }), token)
+    revid = referenced.pageinfo?.lastrevid ?? revid
   }
-  return { existing: false, statement }
+  return { existing: false, statement, revid }
 }
 
 /** Keywords saved on Meta (User:<name>/edw); [] when the page does not exist. */

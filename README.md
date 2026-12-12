@@ -20,7 +20,12 @@ Live: <https://edw.toolforge.org/> (deployment: `DEPLOY.md`).
 - `npm run dev`: start the dev server (<http://localhost:8079/>, fixed port: the local OAuth consumer is registered for it)
 - `npm test`: run unit tests
 - `npm run build`: production build into `dist/`
-- `npm start`: serve `dist/` and the dataset (production server, port `PORT`, default 8787)
+- `npm start` (or `npm run server`): serve `dist/` and the dataset, plus login and edits (production server, port `PORT`, default 8080)
+
+Local work with login needs both, each in its own terminal: `npm run dev`
+(the app, <http://localhost:8079/>) and `npm run server` (login and edits on
+port 8080; Vite forwards `/auth` and `/api` to it). Without the server the
+site is read-only.
 
 ## Data commands
 
@@ -81,16 +86,25 @@ limit the statistics: about 9 in 10 deaths have no recorded cause.
    end a sentence. "Scan the first 20 people" counts
    hits across the list. Logged-in users can save their keywords to their
    Meta page `User:<name>/edw`, and get them back on their next visit.
-5. **Edit Wikidata**: logged-in users add the cause (P509) or manner (P1196)
-   of death, with a reference URL (P854) and retrieval date (P813), under
-   their own account. The item is read again just before writing, so a value
-   added meanwhile is never duplicated.
+5. **Edit Wikidata**: the form first shows what the item already says
+   (cause and manner of death). Logged-in users then add a missing value in
+   four steps: which property, the value (frequent values as quick picks, or
+   a Wikidata search), a reference URL (the links cited in the biographies are
+   offered, likely obituaries first, since Wikipedia itself is not accepted as
+   a source), and a one-sentence check of what will be written. The retrieval
+   date (P813) is added with the URL (P854). The item is read again just before
+   writing, so a value added meanwhile is never duplicated; existing values are
+   never changed from here. Saved edits are listed with a link to each diff.
+
+The login state shows in the header ("Logged in as …", with a link to your
+Wikidata contributions) and at the top of the Investigator. A refused or
+failed login is reported there, and in the server log.
 
 Login (Wikimedia OAuth 2.0) is optional: without the OAuth settings on the
 server, the site is read-only and the Investigator still lists gaps and
 sources. Setup: `DEPLOY.md`, "Wikimedia login". For login during development,
-run `npm run server` (with a `.env`) next to `npm run dev`; Vite forwards
-`/auth` and `/api` to it.
+run `npm run server` (with a `.env`, port 8080) next to `npm run dev`; Vite
+forwards `/auth` and `/api` to it.
 
 ## Layout
 

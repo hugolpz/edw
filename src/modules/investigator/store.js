@@ -8,7 +8,7 @@ import { normalizeKeywords } from '../wikiedits/data/keywordPage.js'
 import { COUNTRIES } from '../../domain/countries.js'
 import { findGaps, gapSummary } from './domain/gaps.js'
 import { countHits, DEFAULT_KEYWORDS, keywordContexts } from './domain/keywords.js'
-import { fetchPage, fetchSitelinks, fetchSources } from './data/wikipedia.js'
+import { fetchPage, fetchSitelinks, fetchSourceLinks, fetchSources } from './data/wikipedia.js'
 import { sourcePages } from './domain/sources.js'
 
 /** Most frequent values of a field (causes or manners) in the data, as quick picks. */
@@ -33,8 +33,9 @@ export const useInvestigatorStore = defineStore('investigator', () => {
   const auth = useAuthStore()
   const filters = reactive({ country: 'all', missing: 'cause', activity: 'all' })
   const edited = ref(new Set())
+  const edits = ref([]) // edits saved in this visit, newest first
   const selectedId = ref(null)
-  const sources = reactive({ status: 'idle', pages: [], error: '' }) // idle | loading | ready | error
+  const sources = reactive({ status: 'idle', pages: [], links: [], error: '' }) // idle | loading | ready | error; links: candidate references
   const keywords = ref([...DEFAULT_KEYWORDS])
   const keywordStatus = ref('') // message about loading or saving the keyword page
   const scan = reactive({ status: 'idle', results: {}, done: 0, total: 0 }) // results: id -> { counts, total, pages }
@@ -54,11 +55,14 @@ export const useInvestigatorStore = defineStore('investigator', () => {
     sourceController?.abort()
     sourceController = new AbortController()
     const person = selected.value
-    Object.assign(sources, { status: 'loading', pages: [], error: '' })
+    Object.assign(sources, { status: 'loading', pages: [], links: [], error: '' })
     try {
-      const pages = await fetchSources(person, null, { signal: sourceController.signal })
+      const signal = sourceController.signal
+      const pages = await fetchSources(person, null, { signal })
       if (selectedId.value !== id) return
       Object.assign(sources, { status: 'ready', pages })
+      const links = await fetchSourceLinks(pages, { signal })
+      if (selectedId.value === id) sources.links = links
     } catch (e) {
       if (e.name === 'AbortError' || selectedId.value !== id) return
       Object.assign(sources, { status: 'error', error: e.message })
@@ -127,12 +131,14 @@ export const useInvestigatorStore = defineStore('investigator', () => {
     { immediate: true },
   )
 
-  function markEdited(id) {
+  /** Record a saved edit; the person leaves the list of gaps. */
+  function markEdited(id, edit = null) {
     edited.value = new Set([...edited.value, id])
+    if (edit) edits.value = [{ ...edit, at: new Date() }, ...edits.value]
   }
 
   return {
-    filters, gaps, summary, selected, selectedId, sources, hits, keywords, keywordStatus, scan, suggestions,
+    filters, gaps, summary, selected, selectedId, sources, hits, keywords, keywordStatus, scan, suggestions, edits,
     select, scanList, addKeywords, removeKeyword, resetKeywords, saveUserKeywords, markEdited,
   }
 })

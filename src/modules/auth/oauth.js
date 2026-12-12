@@ -1,6 +1,7 @@
 // OAuth 2.0 Authorization Code + PKCE for a confidential Wikimedia consumer.
 // Adapted from CategoryDownloader. The client secret and refresh token live on our server
 // (server/auth.mjs); the browser only holds the access token.
+import { readCallback } from './status.js'
 const AUTHORIZE_URL = 'https://meta.wikimedia.org/w/rest.php/oauth2/authorize'
 
 /**
@@ -60,19 +61,19 @@ export const hasPendingLogin = () => !!sessionStorage.getItem(VERIFIER_KEY)
  * @returns {Promise<string | null>}
  */
 export async function handleRedirect(search = location.search) {
-  const params = new URLSearchParams(search)
-  const code = params.get('code')
-  if (!code) return null
+  const callback = readCallback(search)
+  if (!callback) return null
   const verifier = sessionStorage.getItem(VERIFIER_KEY)
   const expectedState = sessionStorage.getItem(STATE_KEY)
   const returnTo = sessionStorage.getItem('edw.returnTo') ?? '/'
   sessionStorage.removeItem(VERIFIER_KEY)
   sessionStorage.removeItem(STATE_KEY)
   sessionStorage.removeItem('edw.returnTo')
-  if (!verifier || params.get('state') !== expectedState) throw new Error('OAuth state mismatch')
+  if (callback.error) throw new Error(`Wikimedia refused the login: ${callback.error}`)
+  if (!verifier || callback.state !== expectedState) throw new Error('Login failed: this answer does not match a login started here. Please log in again.')
 
-  const token = await postAuth('/auth/token', { code, code_verifier: verifier })
-  if (!token) throw new Error('Token exchange failed')
+  const token = await postAuth('/auth/token', { code: callback.code, code_verifier: verifier })
+  if (!token) throw new Error('Login failed: the server could not exchange the code (see the server log).')
   return returnTo
 }
 

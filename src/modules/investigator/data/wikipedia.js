@@ -1,5 +1,5 @@
 import { readApi, WIKIDATA } from '../../auth/wikiApi.js'
-import { cleanCategory, introOf, sourcePages } from '../domain/sources.js'
+import { cleanCategory, introOf, sourceCandidates, sourcePages } from '../domain/sources.js'
 
 /** Sitelinks of up to 50 items at once: { Q1: { enwiki: { title } } }. */
 export async function fetchSitelinks(qids, { signal } = {}) {
@@ -28,4 +28,19 @@ export async function fetchPage({ lang, title, url }, { signal } = {}) {
 export async function fetchSources(person, sitelinks, { signal } = {}) {
   const links = sitelinks ?? (await fetchSitelinks([person.id], { signal }))[person.id]
   return Promise.all(sourcePages(links, person.countries).map((p) => fetchPage(p, { signal })))
+}
+
+/**
+ * Candidate references for Wikidata from the biographies' external links
+ * (Wikidata does not accept Wikipedia itself): [{ url, lang, title }], likely obituaries first.
+ */
+export async function fetchSourceLinks(pages, { signal } = {}) {
+  const found = await Promise.all(
+    pages.map(async (page) => {
+      const json = await readApi(`${page.lang}.wikipedia.org`, { action: 'parse', page: page.title, prop: 'externallinks', redirects: '1' }, { signal }).catch(() => null)
+      return (json?.parse?.externallinks ?? []).map((url) => ({ url, page }))
+    }),
+  )
+  const pageOf = new Map(found.flat().map(({ url, page }) => [url.startsWith('//') ? `https:${url}` : url, page]))
+  return sourceCandidates([...pageOf.keys()]).map((url) => ({ url, lang: pageOf.get(url).lang, title: pageOf.get(url).title }))
 }
