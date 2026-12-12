@@ -77,3 +77,7 @@ Notes:
 - Only about 9% of deaths have a recorded cause, and violent deaths are recorded far more often than illness.
 - Famous people are over-represented in Wikidata. Citizens of former states count for their country of birth.
 - Comparisons are between elites of different countries; general-public and EU baselines are not implemented yet.
+
+## License
+
+ISC, see `LICENSE`.

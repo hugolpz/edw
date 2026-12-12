@@ -38,5 +38,6 @@
   "description": "Elite Mortality Watch: surveillance of abnormal causes of death among elites, from Wikidata",
   "engines": {
     "node": ">=20.19"
-  }
+  },
+  "license": "ISC"
 }
