@@ -95,6 +95,8 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
   return {
     fetchedAt: data.fetchedAt,
+    records: allRecords,
+    causes: data.causes,
     predecessors: data.predecessors ?? { abroad: 0, noDeathPlace: 0, failed: [] },
     viaShare: allRecords.filter((r) => r.via?.length).length / allRecords.length,
     filters,

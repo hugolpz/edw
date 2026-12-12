@@ -121,10 +121,36 @@ archive is listed before extraction and may contain only regular files under
 the release folders (no symlinks, absolute or `..` paths). One deploy runs at
 a time. To turn it off, empty `DEPLOY_SECRET` and restart.
 
+## Wikimedia login (optional, for editing)
+
+The Investigator can edit Wikidata, and save keywords on Meta, as the
+logged-in user. Without these settings the site is read-only.
+
+1. Propose an OAuth 2.0 consumer on Meta:
+   <https://meta.wikimedia.org/wiki/Special:OAuthConsumerRegistration/propose/oauth2>
+   - **confidential** client, callback URL `https://edw.toolforge.org/`;
+   - grants: basic rights, **edit existing pages**, **create, edit, and move
+     pages** (the keyword page `User:<name>/edw` may not exist yet).
+   A consumer has one callback URL: register a second one with
+   `http://localhost:5173/` for local development.
+2. Add the client id and secret to `~/www/js/.env` (see `.env.example`):
+   `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`,
+   `OAUTH_REDIRECT_URI=https://edw.toolforge.org/`, and `CONTACT`.
+3. `toolforge webservice node20 restart`, then open
+   <https://edw.toolforge.org/auth/config>: it should show
+   `"enabled":true` and the client id, never the secret.
+
+Edits go through `POST /api/wiki`, which only relays: edit tokens, user info,
+new cause-of-death (P509) and manner-of-death (P1196) statements with their
+references, and edits of the user's own `User:<name>/edw` page on Meta (the
+user name comes from Wikimedia, never from the browser). Everything else is
+refused.
+
 ## Check
 
 - <https://edw.toolforge.org/version>: the commit running.
 - <https://edw.toolforge.org/data/elites.json>: the dataset (404 until the first fetch).
+- <https://edw.toolforge.org/auth/config>: login on or off.
 
 ## Local development
 

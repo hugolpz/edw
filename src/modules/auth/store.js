@@ -1,0 +1,58 @@
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import { authConfig, getValidToken, handleRedirect, login as startLogin, logout as clearToken, refreshToken } from './oauth.js'
+import { AuthExpiredError, fetchUserName } from './wikiApi.js'
+
+/** Wikimedia login state. The site works without it; editing needs it. */
+export const useAuthStore = defineStore('auth', () => {
+  const enabled = ref(false)
+  const token = ref(null)
+  const userName = ref(null)
+  const error = ref(null)
+  const ready = ref(false)
+  const loggedIn = computed(() => !!token.value && !!userName.value)
+
+  async function loadUser(retry = true) {
+    try {
+      userName.value = await fetchUserName(token.value)
+    } catch (e) {
+      if (!(e instanceof AuthExpiredError)) throw e
+      token.value = retry ? ((await refreshToken())?.accessToken ?? null) : null
+      if (token.value) return loadUser(false)
+      logout()
+    }
+  }
+
+  /** On page load: finish a login redirect (?code=…) if there is one, then restore the session. */
+  async function init(search = location.search) {
+    try {
+      enabled.value = (await authConfig()).enabled
+      if (!enabled.value) return
+      const returnTo = await handleRedirect(search)
+      if (returnTo) history.replaceState(null, '', returnTo)
+      token.value = (await getValidToken())?.accessToken ?? null
+      if (token.value) await loadUser()
+    } catch (e) {
+      error.value = e.message
+    } finally {
+      ready.value = true
+    }
+  }
+
+  /** New access token after a 401; false when the session is gone. */
+  async function refresh() {
+    token.value = (await refreshToken())?.accessToken ?? null
+    if (!token.value) logout()
+    return !!token.value
+  }
+
+  const login = () => startLogin().catch((e) => (error.value = e.message))
+
+  function logout() {
+    void clearToken()
+    token.value = null
+    userName.value = null
+  }
+
+  return { enabled, token, userName, error, ready, loggedIn, init, refresh, login, logout }
+})

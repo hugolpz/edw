@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { checkEntries, sign, verifyRequest } from './deploy.mjs'
 
 const entry = (name, type = '-') => `${type}rw-r--r-- u/g 10 2026-12-12 10:00 ${name}`
-const required = [entry('dist/index.html'), entry('server/index.mjs')]
+const required = [entry('dist/index.html'), entry('server/index.mjs'), entry('server/auth.mjs'), entry('server/relay.mjs')]
 
 describe('checkEntries', () => {
   it('accepts the app, server and data-command folders', () => {

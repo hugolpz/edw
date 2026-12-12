@@ -61,11 +61,41 @@ Notes:
 - Commit `src/domain/countries.json` after adding a country: on Toolforge
   each deploy installs the list from the repository (see `DEPLOY.md`).
 
+## Investigator
+
+The **Investigator** view (`?view=investigator`) helps fill the gaps that
+limit the statistics: about 9 in 10 deaths have no recorded cause.
+
+1. **Focus** on a missing piece of information (cause of death, manner of
+   death, or both) and a nationality; a bar per country shows where the gaps are.
+2. **Case files**: the people with that gap, most recent deaths first.
+3. **Sources**: for the selected person, the Wikipedia biographies in English
+   and in the languages of their countries (link, lead section, categories,
+   with death-related categories highlighted), plus Google and Google News
+   searches that open in a new tab (the tool does not read search results).
+4. **Keywords**: each biography is scanned for your keywords; every hit is
+   shown with the 6 words before and after. "Scan the first 20 people" counts
+   hits across the list. Logged-in users can save their keywords to their
+   Meta page `User:<name>/edw`, and get them back on their next visit.
+5. **Edit Wikidata**: logged-in users add the cause (P509) or manner (P1196)
+   of death, with a reference URL (P854) and retrieval date (P813), under
+   their own account. The item is read again just before writing, so a value
+   added meanwhile is never duplicated.
+
+Login (Wikimedia OAuth 2.0) is optional: without the OAuth settings on the
+server, the site is read-only and the Investigator still lists gaps and
+sources. Setup: `DEPLOY.md`, "Wikimedia login". For login during development,
+run `npm run server` (with a `.env`) next to `npm run dev`; Vite forwards
+`/auth` and `/api` to it.
+
 ## Layout
 
 - `queries/`: SPARQL files
 - `scripts/countries.js`: data commands; `scripts/lib/`: download pipeline and helpers
-- `server/`: production server and signed deploy endpoint (Toolforge)
+- `server/`: production server, signed deploy endpoint, Wikimedia login (`auth.mjs`) and edit relay with its allow-list (`relay.mjs`)
+- `src/modules/auth/`: OAuth 2.0 + PKCE client, login state and button (from CategoryDownloader)
+- `src/modules/wikiedits/`: Wikidata statement and reference edits, item search, keyword page on Meta (from lingua-deck)
+- `src/modules/investigator/`: gaps, sources, keyword-in-context scan, and the Investigator view
 - `src/domain/countries.json`: countries in scope
 - `src/fetch/`: SPARQL client and parsing
 - `src/domain/`: pure logic (age, classification, statistics, comparisons, leads), tested first

@@ -64,6 +64,11 @@ jobs:
           # No dataset in CI: the data path must answer 404, not the home page.
           code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/data/elites.json)"
           [ "$code" = "404" ] || { echo "GET /data/elites.json answered $code, expected 404"; exit 1; }
+          # Without OAuth settings the site is read-only: login reported off, edit relay absent.
+          config="$(curl -fsS http://localhost:8787/auth/config)"
+          grep -q '"enabled":false' <<<"$config"
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8787/api/wiki)"
+          [ "$code" = "404" ] || { echo "POST /api/wiki answered $code, expected 404"; exit 1; }
           # Without DEPLOY_SECRET the deploy endpoint must not exist.
           code="$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8787/deploy)"
           [ "$code" = "404" ] || { echo "POST /deploy answered $code, expected 404"; exit 1; }

@@ -1,6 +1,8 @@
 // Tiny dependency-free server for Toolforge: serves the built app (dist/) and
 // the dataset (public/data/, written by the data commands, kept across deploys).
 // POST /deploy installs a release signed by GitHub Actions (see DEPLOY.md).
+// /auth/* (Wikimedia login) and POST /api/wiki (edits as the user) serve the
+// Investigator; both are off until the OAuth settings are in .env.
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
@@ -8,6 +10,8 @@ import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MAX_BODY_BYTES, installRelease, verifyRequest } from './deploy.mjs'
 import { loadDotEnv } from './dotenv.mjs'
+import { createAuth } from './auth.mjs'
+import { createRelay } from './relay.mjs'
 
 loadDotEnv(process.env.ENV_FILE ?? fileURLToPath(new URL('../.env', import.meta.url)))
 
@@ -35,10 +39,16 @@ const MIME = {
   '.ico': 'image/x-icon',
 }
 
-const json = (res, status, body) => {
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+const json = (res, status, body, headers = {}) => {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers })
   res.end(JSON.stringify(body))
 }
+
+const REQUESTED_WITH = 'EliteMortalityWatch'
+// Wikimedia's User-Agent policy asks for a contact; browsers cannot set one, so the server does.
+const USER_AGENT = `EliteMortalityWatch/0.3 (${process.env.CONTACT ?? 'https://edw.toolforge.org'}) node`
+const auth = createAuth({ env: process.env, json, requestedWith: REQUESTED_WITH })
+const relay = createRelay({ json, requestedWith: REQUESTED_WITH, userAgent: USER_AGENT })
 
 async function readRaw(req, limit) {
   const chunks = []
@@ -113,10 +123,13 @@ createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x')
     if (pathname === '/version' && req.method === 'GET') return json(res, 200, RELEASE)
     if (pathname === '/deploy' && req.method === 'POST') return await handleDeploy(req, res)
+    if (pathname.startsWith('/auth/')) return await auth.handleAuth(req, res, pathname)
+    if (pathname === '/api/wiki') return auth.enabled ? await relay(req, res) : json(res, 404, { error: 'login_disabled' })
+    if (pathname.startsWith('/api/')) return json(res, 404, { error: 'not_found' })
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'method_not_allowed' })
     return await serveStatic(res, pathname)
   } catch (e) {
     console.error(e)
-    json(res, 500, { error: 'server_error' })
+    if (!res.headersSent) json(res, e.status ?? 500, { error: e.status === 413 ? 'too_large' : 'server_error' })
   }
 }).listen(PORT, () => console.log(`Elite Mortality Watch server on :${PORT}`))

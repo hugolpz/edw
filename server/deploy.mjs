@@ -12,7 +12,7 @@ export const MAX_BODY_BYTES = 25 * 1024 * 1024;
 export const MIN_SECRET_LENGTH = 32;
 // The data commands (scripts/, src/domain, src/fetch, queries/) ship too, so the server can refresh data.
 const ALLOWED_TOP_LEVEL = new Set(['dist', 'server', 'scripts', 'src', 'queries', 'package.json']);
-const REQUIRED_FILES = ['dist/index.html', 'server/index.mjs'];
+const REQUIRED_FILES = ['dist/index.html', 'server/index.mjs', 'server/auth.mjs', 'server/relay.mjs'];
 
 /** HMAC-SHA256 over `${timestamp}.` followed by the raw body bytes. Returns lowercase hex. */
 export function sign(secret, timestamp, body) {

@@ -2,6 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { useDashboardStore } from '../stores/dashboard.js'
 import { COUNTRY_LIST } from '../domain/countries.js'
+import LoginButton from '../modules/auth/LoginButton.vue'
 
 const store = useDashboardStore()
 const { years, playing } = storeToRefs(store)
@@ -17,6 +18,7 @@ const { years, playing } = storeToRefs(store)
       </p>
     </div>
     <div class="text-right">
+      <LoginButton class="mb-2 justify-end" />
       <p class="hud-label">Window</p>
       <p class="num text-3xl font-semibold" aria-live="polite">{{ years.from }}–{{ years.to }}</p>
       <p class="hud-label" :class="playing ? 'text-[var(--hud)]' : ''">{{ playing ? '● replaying' : 'source: Wikidata' }}</p>
