@@ -80,7 +80,7 @@ async function handleDeploy(req, res) {
     await installRelease(APP_ROOT, body)
     console.log('deploy installed, restarting to load the new release')
     json(res, 200, { ok: true })
-    setTimeout(() => process.exit(0), 800) // Toolforge restarts the web service on the new files
+    setTimeout(() => process.exit(0), 800) // Toolforge restarts the webservice job on the new files
   } catch (e) {
     console.error('deploy failed:', e.message)
     if (!res.headersSent) json(res, e.status ?? 500, { error: e.status === 413 ? 'too_large' : 'deploy_failed' })

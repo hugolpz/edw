@@ -1,16 +1,24 @@
 # Deploying Elite Mortality Watch on Toolforge
 
 Target: <https://edw.toolforge.org/>. Repository: <https://github.com/hugolpz/edw>.
-Commands follow the Toolforge docs; check `toolforge webservice --help` and
-`toolforge jobs --help` if one has changed.
+Toolforge runs both the web service and the data downloads as **jobs**
+(`toolforge webservice` is deprecated). Check `toolforge jobs --help` if a
+command has changed.
 
 The service has two parts:
 
 - **web service**: `server/index.mjs` (no dependencies) serves the built app
-  (`dist/`) and the dataset (`public/data/elites.json`);
-- **data job**: the data commands (`scripts/countries.js`, see README) download
-  from Wikidata into `data/raw/` and write `public/data/elites.json`. They
-  need Node only, no `npm install`.
+  (`dist/`) and the dataset (`public/data/elites.json`). It runs as the job
+  named `webservice`.
+- **data jobs**: the data commands (`scripts/countries.js`, see README) download
+  from Wikidata into `data/raw/` and write `public/data/elites.json`.
+
+A job's `--command` is not run through a shell, so `cd … && …` does not work
+there. Two wrappers in `scripts/toolforge/` do it instead:
+
+- `build.sh`: `npm ci` and `npm run build`;
+- `npm.sh <script> [args]`: runs `npm run <script>` in the app folder and
+  appends its output to `data/fetch.log`.
 
 Deploys replace `dist/`, `server/`, `scripts/`, `src/`, `queries/` and
 `package.json`. They never touch `public/data/`, `data/raw/` or `.env`, so
@@ -21,6 +29,24 @@ the data survive every deploy.
 1. The tool `edw` exists at <https://toolsadmin.wikimedia.org/>.
 2. The code is on GitHub: <https://github.com/hugolpz/edw>.
 
+## Everyday commands
+
+As `tools.edw` (`ssh login.toolforge.org`, then `become edw`):
+
+| Task | Command |
+|---|---|
+| List jobs | `toolforge jobs list` |
+| Start the site | `toolforge jobs run --webservice --image node20` |
+| Restart the site (after editing `.env`) | `toolforge jobs restart webservice` |
+| Site logs | `toolforge jobs logs webservice` (add `-f` to follow) |
+| Stop the site | `toolforge jobs delete webservice` |
+| Download progress | `tail -f ~/www/js/data/fetch.log` |
+| Node images available | `toolforge jobs images` |
+
+If `jobs run` answers "A job with the name webservice already exists", an
+old web service is still registered: `toolforge jobs delete webservice`,
+check that `toolforge jobs list` is empty, then start again.
+
 ## First install (by hand)
 
 ```bash
@@ -29,29 +55,32 @@ become edw
 mkdir -p ~/www/js && cd ~/www/js
 git clone https://github.com/hugolpz/edw .      # the folder must be empty
 cp .env.example .env
-nano .env                  # PORT=8000, DEPLOY_SECRET (see below)
+nano .env                  # DEPLOY_SECRET (see below); PORT only if Toolforge needs one
 chmod 600 .env
 
-toolforge webservice --help           # pick a Node type >= 20 (e.g. node20)
-toolforge webservice node20 shell     # a shell inside the Node runtime
-  cd ~/www/js && npm ci && npm run build && exit
+toolforge jobs run build --image node20 --wait \
+  --command "bash /data/project/edw/www/js/scripts/toolforge/build.sh"
+toolforge jobs logs build             # if the build failed
+toolforge jobs delete build           # one-off jobs stay listed until deleted
 ```
 
-Download the data once, as a job (about 30 minutes; the web service is not
-needed for this):
+Download the data once (about 30 minutes; the site is not needed for this):
 
 ```bash
-toolforge jobs images                 # check the Node image name
-toolforge jobs run fetch --image node20 --mem 2Gi --wait \
-  --command "cd ~/www/js && WIKIDATA_CONTACT=https://edw.toolforge.org npm run fetch-countries > data/fetch.log 2>&1"
+toolforge jobs run fetch --image node20 --mem 2Gi \
+  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh fetch-countries"
+tail -f ~/www/js/data/fetch.log       # done when it says "Saved … people"
 ```
 
-Then start the site:
+Start the site (it shows "Could not load data/elites.json" until the download is done):
 
 ```bash
-toolforge webservice node20 start
-toolforge webservice node20 logs      # if it does not come up
+toolforge jobs run --webservice --image node20
+toolforge jobs logs webservice        # should say "Elite Mortality Watch server on :<port>"
 ```
+
+The server reads the port from the `PORT` variable that Toolforge sets;
+`PORT` in `.env` is only used when the platform sets none.
 
 ## Refresh the data
 
@@ -60,20 +89,20 @@ Weekly, as a scheduled job (all countries from scratch):
 
 ```bash
 toolforge jobs run refresh --image node20 --mem 2Gi --schedule "17 3 * * 1" \
-  --command "cd ~/www/js && WIKIDATA_CONTACT=https://edw.toolforge.org npm run refresh-countries > data/fetch.log 2>&1"
+  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh refresh-countries"
 ```
 
 One country, now:
 
 ```bash
 toolforge jobs run refresh-q159 --image node20 --mem 2Gi \
-  --command "cd ~/www/js && npm run refresh-country -- Q159 > data/fetch.log 2>&1"
+  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh refresh-country -- Q159"
 ```
 
 The dataset is replaced in place: visitors get it on their next reload, with
 no restart. Note that `refresh-countries` deletes the cache first; if
 Wikidata fails half way, the next `fetch-countries` resumes from what was
-saved.
+saved. Delete finished one-off jobs with `toolforge jobs delete <name>`.
 
 ## Add a country
 
@@ -88,7 +117,7 @@ download its data on Toolforge:
 
 ```bash
 toolforge jobs run fetch-q20 --image node20 --mem 2Gi \
-  --command "cd ~/www/js && npm run fetch-countries > data/fetch.log 2>&1"
+  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh fetch-countries"
 ```
 
 ## Automatic deploy from GitHub
@@ -104,7 +133,7 @@ its version; the job waits until `/version` shows the new commit.
 
 1. Generate a secret: `openssl rand -hex 32`.
 2. On Toolforge, put it in `~/www/js/.env`: `DEPLOY_SECRET=<the secret>`, then
-   `toolforge webservice node20 restart`.
+   `toolforge jobs restart webservice`.
 3. On GitHub, Settings → Environments → New environment `production`:
    - secret `DEPLOY_SECRET` = the same value;
    - variable `DEPLOY_URL` = `https://edw.toolforge.org` (no trailing slash);
@@ -121,6 +150,13 @@ archive is listed before extraction and may contain only regular files under
 the release folders (no symlinks, absolute or `..` paths). One deploy runs at
 a time. To turn it off, empty `DEPLOY_SECRET` and restart.
 
+**If a deploy fails with HTTP 401**, the server refused the signature. Its
+log says why: `toolforge jobs logs webservice | grep "deploy refused"`.
+"bad signature" means the two secrets differ; "secret missing or too short"
+means `.env` has none or the site was not restarted after setting it.
+After the upload, the server exits and Toolforge starts it again on the new
+files; the job then waits for `/version` to show the new commit.
+
 ## Wikimedia login (optional, for editing)
 
 The Investigator can edit Wikidata, and save keywords on Meta, as the
@@ -136,7 +172,7 @@ logged-in user. Without these settings the site is read-only.
 2. Add the client id and secret to `~/www/js/.env` (see `.env.example`):
    `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`,
    `OAUTH_REDIRECT_URI=https://edw.toolforge.org/`, and `CONTACT`.
-3. `toolforge webservice node20 restart`, then open
+3. `toolforge jobs restart webservice`, then open
    <https://edw.toolforge.org/auth/config>: it should show
    `"enabled":true` and the client id, never the secret.
 
