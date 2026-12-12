@@ -59,3 +59,17 @@ export function summarizeBy(records, field, values) {
     ...summarize(records.filter((r) => valuesOf(r, field).includes(value))),
   }))
 }
+
+/** Death types counted together to sort the death mix: deliberate killings of oneself or by others. */
+export const VIOLENT_TYPES = ['suicide', 'homicide', 'war & execution']
+
+/** Share of suicide, homicide and war & execution among deaths with a recorded cause; null when none is recorded. */
+export function violentShare({ total, counts }) {
+  const known = total - (counts.unknown ?? 0)
+  return known ? VIOLENT_TYPES.reduce((sum, t) => sum + (counts[t] ?? 0), 0) / known : null
+}
+
+/** Death-mix rows sorted by violentShare, highest first; rows without a recorded cause last. */
+export function sortByViolentShare(rows) {
+  return [...rows].sort((a, b) => (violentShare(b) ?? -1) - (violentShare(a) ?? -1))
+}

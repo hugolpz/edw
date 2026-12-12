@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { typesFromCauses, toRecord, filterRecords, summarize, summarizeBy } from './aggregate.js'
+import { typesFromCauses, toRecord, filterRecords, summarize, summarizeBy, VIOLENT_TYPES, violentShare, sortByViolentShare } from './aggregate.js'
 
 const causes = {
   Q12078: { label: 'cancer', icd: ['C00-C97'], parents: [] },
@@ -88,5 +88,29 @@ describe('summarizeBy', () => {
     ]
     const rows = summarizeBy(records, 'countries', ['Q212', 'Q36'])
     expect(rows.map((r) => [r.value, r.total])).toEqual([['Q212', 1], ['Q36', 2]])
+  })
+})
+
+describe('violent share of the death mix', () => {
+  const row = (country, counts, total) => ({ country, total, counts: { disease: 0, suicide: 0, homicide: 0, 'war & execution': 0, unknown: 0, ...counts } })
+
+  it('counts suicide, homicide and war & execution', () => {
+    expect(VIOLENT_TYPES).toEqual(['suicide', 'homicide', 'war & execution'])
+  })
+
+  it('is their share of the deaths with a recorded cause', () => {
+    expect(violentShare(row('A', { suicide: 2, homicide: 1, 'war & execution': 1, disease: 4, unknown: 10 }, 18))).toBe(0.5)
+    expect(violentShare(row('B', { unknown: 5 }, 5))).toBeNull()
+  })
+
+  it('sorts countries by that share, highest first, countries without recorded causes last', () => {
+    const rows = [
+      row('low', { suicide: 1, disease: 9 }, 10),
+      row('none', { unknown: 3 }, 3),
+      row('high', { homicide: 3, disease: 1 }, 4),
+      row('mid', { 'war & execution': 1, disease: 1 }, 2),
+    ]
+    expect(sortByViolentShare(rows).map((r) => r.country)).toEqual(['high', 'mid', 'low', 'none'])
+    expect(rows[0].country).toBe('low') // input unchanged
   })
 })
