@@ -15,7 +15,7 @@ import { createRelay } from './relay.mjs'
 
 loadDotEnv(process.env.ENV_FILE ?? fileURLToPath(new URL('../.env', import.meta.url)))
 
-const PORT = Number(process.env.PORT ?? 8787)
+const PORT = Number(process.env.PORT ?? 8080)
 const APP_ROOT = fileURLToPath(new URL('../', import.meta.url))
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
 const DATA = fileURLToPath(new URL('../public/data/', import.meta.url))

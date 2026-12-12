@@ -198,4 +198,4 @@ put the local consumer in `.env`, `VITE_OAUTH_CLIENT_ID`,
 `VITE_OAUTH_REDIRECT_URI=http://localhost:8079/oauth/wikimedia/success`,
 `OAUTH_CLIENT_SECRET` and `INSECURE_COOKIES=1`, and run `npm run server`
 next to it. To try the
-production server: `npm run build && npm start`, then <http://localhost:8787/>.
+production server: `npm run build && npm start`, then <http://localhost:8080/>.

@@ -10,7 +10,7 @@ export default defineConfig({
   server: {
     port: 8079,
     strictPort: true,
-    proxy: { '/auth': 'http://localhost:8787', '/api': 'http://localhost:8787' },
+    proxy: { '/auth': 'http://localhost:8080', '/api': 'http://localhost:8080' },
   },
   preview: { port: 8079, strictPort: true },
 })
