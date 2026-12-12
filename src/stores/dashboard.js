@@ -1,15 +1,18 @@
 import { defineStore } from 'pinia'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { getDataset } from '../dataset.js'
-import { typesFromCauses, toRecord } from '../domain/aggregate.js'
-import { DEATH_TYPES } from '../domain/classify.js'
+import { sortByViolentShare, typesFromCauses, toRecord } from '../domain/aggregate.js'
+import { ACTIVITIES, DEATH_TYPES } from '../domain/classify.js'
 import { COUNTRIES } from '../domain/countries.js'
 import { compareMatrix, inYears, timeSeries, deathYear } from '../domain/compare.js'
 import { leads } from '../domain/leads.js'
+import { readUrlState, writeUrlState } from '../domain/urlState.js'
 
 export const YEAR_MIN = 1900
 export const YEAR_MAX = 2026
 export const ANALYZED_TYPES = DEATH_TYPES.filter((t) => t !== 'unknown')
+/** The file opened when the link names none. */
+export const DEFAULT_FOCUS = { country: 'Q212', type: 'homicide' } // Ukraine, homicide
 const COUNTRY_IDS = Object.keys(COUNTRIES)
 export const useDashboardStore = defineStore('dashboard', () => {
   const data = getDataset()
@@ -19,7 +22,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const years = reactive({ from: YEAR_MIN, to: YEAR_MAX })
   const windowSize = ref(10)
   const playing = ref(false)
-  const focus = reactive({ country: 'Q159', type: 'homicide' })
+  const focus = reactive({ ...DEFAULT_FOCUS })
   let timer = null
 
   const base = computed(() =>
@@ -43,13 +46,16 @@ export const useDashboardStore = defineStore('dashboard', () => {
     const known = windowed.value.filter((r) => r.deathType !== 'unknown').length
     return { deaths: windowed.value.length, known, share: windowed.value.length ? known / windowed.value.length : 0 }
   })
+  // Sorted by the share of suicide, homicide and war & execution among recorded causes.
   const mix = computed(() =>
-    COUNTRY_IDS.map((country) => {
-      const rows = windowed.value.filter((r) => r.countries.includes(country))
-      const counts = Object.fromEntries(DEATH_TYPES.map((t) => [t, 0]))
-      rows.forEach((r) => counts[r.deathType]++)
-      return { country, total: rows.length, counts }
-    }),
+    sortByViolentShare(
+      COUNTRY_IDS.map((country) => {
+        const rows = windowed.value.filter((r) => r.countries.includes(country))
+        const counts = Object.fromEntries(DEATH_TYPES.map((t) => [t, 0]))
+        rows.forEach((r) => counts[r.deathType]++)
+        return { country, total: rows.length, counts }
+      }),
+    ),
   )
   const people = computed(() =>
     windowed.value
@@ -89,9 +95,29 @@ export const useDashboardStore = defineStore('dashboard', () => {
     setYears(YEAR_MIN, YEAR_MAX)
   }
 
-  // Open the file on the strongest lead over the whole period, if any.
-  const opening = topLeads.value[0]
-  if (opening) setFocus(opening.country, opening.type)
+  // Settings shared in the address bar (?country=…&type=…&activity=…&among=…&from=…&to=…).
+  const urlState = computed(() => ({ ...focus, activity: filters.activity, knownOnly: filters.knownOnly, from: years.from, to: years.to }))
+  function applyUrl(search) {
+    const s = readUrlState(search, { countries: COUNTRY_IDS, types: ANALYZED_TYPES, activities: ACTIVITIES, yearMin: YEAR_MIN, yearMax: YEAR_MAX })
+    setFocus(s.country, s.type)
+    if (s.activity) filters.activity = s.activity
+    if (s.knownOnly !== undefined) filters.knownOnly = s.knownOnly
+    if (s.from !== undefined || s.to !== undefined) setYears(s.from ?? YEAR_MIN, s.to ?? YEAR_MAX)
+  }
+  /** Link to this exact view of the dashboard. */
+  const shareUrl = () => {
+    const url = new URL(location.href)
+    url.search = writeUrlState(urlState.value, '').toString()
+    return url.toString()
+  }
+  if (typeof location !== 'undefined') {
+    applyUrl(location.search)
+    // Keep the address bar in step, without a history entry per change; not on every Replay frame.
+    watch([urlState, playing], () => {
+      if (playing.value) return
+      history.replaceState(history.state, '', `${location.pathname}?${writeUrlState(urlState.value, location.search)}`)
+    }, { immediate: true })
+  }
 
   return {
     fetchedAt: data.fetchedAt,
@@ -115,6 +141,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     mix,
     people,
     setFocus,
+    shareUrl,
     setYears,
     play,
     stop,

@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useDashboardStore, YEAR_MIN, YEAR_MAX, ANALYZED_TYPES } from '../stores/dashboard.js'
 import { ACTIVITIES } from '../domain/classify.js'
@@ -8,6 +9,23 @@ const store = useDashboardStore()
 const { filters, years, windowSize, playing, focus } = storeToRefs(store)
 const setFrom = (e) => { store.stop(); store.setYears(Number(e.target.value), years.value.to) }
 const setTo = (e) => { store.stop(); store.setYears(years.value.from, Number(e.target.value)) }
+
+// Share this view: country, death type, activity, shares, years.
+const shared = ref('')
+let sharedTimer = null
+async function share() {
+  store.stop()
+  const url = store.shareUrl()
+  try {
+    await navigator.clipboard.writeText(url)
+    shared.value = 'Link copied'
+  } catch {
+    window.prompt('Copy this link:', url) // no clipboard access (http, old browser)
+    shared.value = ''
+  }
+  clearTimeout(sharedTimer)
+  sharedTimer = setTimeout(() => (shared.value = ''), 2500)
+}
 </script>
 
 <template>
@@ -68,5 +86,9 @@ const setTo = (e) => { store.stop(); store.setYears(years.value.from, Number(e.t
       {{ playing ? '❚❚ Pause' : '▶ Replay' }}
     </button>
     <button class="hud-button border-[var(--axis)] bg-transparent" @click="store.resetYears()">All years</button>
+    <div class="ml-auto flex items-center gap-2">
+      <span v-if="shared" class="text-sm text-[var(--good)]" role="status">{{ shared }}</span>
+      <button class="hud-button" type="button" title="Copy a link to this view: country, death type, activity, shares and years" @click="share">Share ↗</button>
+    </div>
   </section>
 </template>

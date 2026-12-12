@@ -66,6 +66,20 @@ Notes:
 - Commit `src/domain/countries.json` after adding a country: on Toolforge
   each deploy installs the list from the repository (see `DEPLOY.md`).
 
+## Sharing a view
+
+The dashboard opens on Ukraine · homicide. Its settings live in the address,
+so any view can be shared: the **Share** button copies the link.
+
+```
+?country=Q212&type=homicide&activity=all&among=recorded&from=1990&to=2026
+```
+
+`country` is a QID from `src/domain/countries.json`; `type` a death type with
+dashes (`war-execution`, `transport-accident`); `activity` `all`, `business`,
+`politics` or `journalism`; `among` `recorded` (deaths with a recorded cause)
+or `all`; `from` and `to` years of death. Unknown values are ignored.
+
 ## Investigator
 
 The **Investigator** view (`?view=investigator`) helps fill the gaps that
