@@ -4,15 +4,15 @@
 #   {{STATE}}        former state QID (P27)
 #   {{OCCUPATIONS}}  occupation QIDs (P106), as "wd:Q1 wd:Q2"
 #   {{FROM}} {{UNTIL}} death-year range; the script halves it on timeout
-# ?birthCountry is today's country of the birthplace (P19 → P17), for every
-# country, so adding a country to scope needs no new download.
-SELECT ?person ?personLabel ?dob ?dod ?occ ?cause ?manner ?netWorth ?birthCountry WHERE {
+# ?deathCountry is today's country of the place of death (P20 → P17), for
+# every country, so adding a country to scope needs no new download.
+SELECT ?person ?personLabel ?dob ?dod ?occ ?cause ?manner ?netWorth ?deathCountry WHERE {
   VALUES ?occ { {{OCCUPATIONS}} }
   ?person wdt:P106 ?occ ;
           wdt:P27 wd:{{STATE}} ;
           wdt:P570 ?dod .
   FILTER(?dod >= "{{FROM}}-01-01T00:00:00Z"^^xsd:dateTime && ?dod < "{{UNTIL}}-01-01T00:00:00Z"^^xsd:dateTime)
-  OPTIONAL { ?person wdt:P19/wdt:P17 ?birthCountry . }
+  OPTIONAL { ?person wdt:P20/wdt:P17 ?deathCountry . }
   OPTIONAL { ?person wdt:P569 ?dob . }
   OPTIONAL { ?person wdt:P509 ?cause . }
   OPTIONAL { ?person wdt:P1196 ?manner . }

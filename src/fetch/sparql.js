@@ -95,32 +95,33 @@ export function mergePersons(lists) {
 
 /**
  * People of a former state (`state`), each assigned to today's country of
- * their birthplace when it is one of `countryIds`. Also counts the people
- * left out: born outside those countries, or with no birthplace recorded.
+ * their place of death when it is one of `countryIds`: the death is the
+ * event under study. Also counts the people left out: died outside those
+ * countries, or with no place of death recorded.
  */
-export function groupByBirthplace(json, state, countryIds) {
+export function groupByDeathPlace(json, state, countryIds) {
   const byId = new Map()
-  const births = new Map()
+  const places = new Map()
   for (const row of json.results.bindings) {
     const id = qid(row.person)
     if (!byId.has(id)) {
       byId.set(id, { ...newPerson(row, null), countries: [], via: [state] })
-      births.set(id, [])
+      places.set(id, [])
     }
     const person = byId.get(id)
     addUnique(person.occupations, qid(row.occ))
     addUnique(person.causes, itemId(row.cause))
     addUnique(person.manners, itemId(row.manner))
-    addUnique(births.get(id), itemId(row.birthCountry))
-    const country = itemId(row.birthCountry)
+    const country = itemId(row.deathCountry)
+    addUnique(places.get(id), country)
     if (countryIds.includes(country)) addUnique(person.countries, country)
   }
-  const unassigned = { abroad: 0, noBirthplace: 0 }
+  const unassigned = { abroad: 0, noDeathPlace: 0 }
   const persons = []
   for (const [id, person] of byId) {
     if (person.countries.length) persons.push(person)
-    else if (births.get(id).length) unassigned.abroad++
-    else unassigned.noBirthplace++
+    else if (places.get(id).length) unassigned.abroad++
+    else unassigned.noDeathPlace++
   }
   return { persons, unassigned }
 }

@@ -54,7 +54,7 @@ Notes:
   earlier ratios move.
 - Citizens of former states (Soviet Union, Yugoslavia, Czechoslovakia, ...,
   listed in `PREDECESSORS` in `src/domain/countries.js`) are downloaded with
-  today's country of their birthplace, for every country at once. Adding a
+  today's country of their place of death, for every country at once. Adding a
   country re-reads them from the cache. `refresh-country` does not refresh
   them; `refresh-countries` does. Their queries are split by years of death
   whenever Wikidata times out.
@@ -75,7 +75,7 @@ Notes:
 ## Data caveats
 
 - Only about 9% of deaths have a recorded cause, and violent deaths are recorded far more often than illness.
-- Famous people are over-represented in Wikidata. Citizens of former states count for their country of birth.
+- Famous people are over-represented in Wikidata. Citizens of former states count for the country where they died.
 - Comparisons are between elites of different countries; general-public and EU baselines are not implemented yet.
 
 ## License

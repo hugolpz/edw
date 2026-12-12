@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { PREDECESSORS } from '../../src/domain/countries.js'
 import { OCCUPATION_GROUPS } from '../../src/domain/classify.js'
-import { fillTemplate, valuesList, runQuery, groupPersons, mergePersons, parseCauses, causeIdsToFetch, groupByBirthplace, splitYears } from '../../src/fetch/sparql.js'
+import { fillTemplate, valuesList, runQuery, groupPersons, mergePersons, parseCauses, causeIdsToFetch, groupByDeathPlace, splitYears } from '../../src/fetch/sparql.js'
 import { countryCacheFiles } from './admin.js'
 
 // Wikimedia asks automated clients for a contact in the User-Agent.
@@ -112,7 +112,7 @@ async function fetchRange(template, vars, from, until, name, failed) {
 async function fetchPredecessors(template, countryList) {
   const countryIds = countryList.map((c) => c.qid)
   const lists = []
-  const unassigned = { abroad: 0, noBirthplace: 0 }
+  const unassigned = { abroad: 0, noDeathPlace: 0 }
   const failed = []
   for (const state of PREDECESSORS) {
     for (const [group, occupations] of Object.entries(OCCUPATION_GROUPS)) {
@@ -121,13 +121,13 @@ async function fetchPredecessors(template, countryList) {
       const parts = await fetchRange(template, vars, FIRST_YEAR, UNTIL_YEAR, name, failed)
       let assigned = 0
       for (const json of parts) {
-        const result = groupByBirthplace(json, state.qid, countryIds)
+        const result = groupByDeathPlace(json, state.qid, countryIds)
         lists.push(result.persons)
         assigned += result.persons.length
         unassigned.abroad += result.unassigned.abroad
-        unassigned.noBirthplace += result.unassigned.noBirthplace
+        unassigned.noDeathPlace += result.unassigned.noDeathPlace
       }
-      console.log(`${state.name} / ${group}: ${assigned} assigned by birthplace`)
+      console.log(`${state.name} / ${group}: ${assigned} assigned by place of death`)
     }
   }
   return { lists, unassigned, failed }
@@ -163,7 +163,7 @@ export async function buildDataset() {
   const predecessors = { ...former.unassigned, failed: former.failed }
   await mkdir(new URL('./', OUTPUT), { recursive: true })
   await writeFile(OUTPUT, JSON.stringify({ fetchedAt: new Date().toISOString(), countries: countryList, persons, causes, predecessors }))
-  console.log(`Former states: ${former.unassigned.abroad} born outside scope, ${former.unassigned.noBirthplace} without birthplace, ${former.failed.length} year ranges failed`)
+  console.log(`Former states: ${former.unassigned.abroad} died outside scope, ${former.unassigned.noDeathPlace} without place of death, ${former.failed.length} year ranges failed`)
   console.log(`Saved ${persons.length} people to ${OUTPUT.pathname}`)
 }
 

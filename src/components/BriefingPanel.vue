@@ -41,7 +41,7 @@ const percent = computed(() => `${(coverage.value.share * 100).toFixed(0)}%`)
       <ul class="mt-2 list-disc space-y-1 pl-4 text-sm leading-relaxed">
         <li>Only <strong>{{ percent }}</strong> of these deaths have a recorded cause, and violent deaths are recorded far more often than illness.</li>
         <li>A signal compares shares of deaths, not death rates: it is a lead to check, not a finding.</li>
-        <li>Citizens of former states (Soviet Union, Yugoslavia, ...) count for the country where they were born.</li>
+        <li>Citizens of former states (Soviet Union, Yugoslavia, ...) count for the country where they died.</li>
         <li>Russia restricted its mortality statistics after 2022; the comparison here uses other elites, not the Russian public.</li>
       </ul>
     </article>

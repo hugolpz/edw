@@ -38,7 +38,7 @@ const visible = computed(() => people.value.slice(0, shown.value))
             <td class="num py-1 pr-3 text-right">{{ r.age ?? 'missing' }}</td>
             <td class="py-1 pr-3 capitalize">{{ r.activity }}</td>
             <td class="py-1 pr-3 text-[var(--ink-2)]">
-              {{ r.via?.length ? `${r.via.map((q) => PREDECESSOR_NAMES[q]).join(', ')} → by birthplace` : 'direct' }}
+              {{ r.via?.length ? `${r.via.map((q) => PREDECESSOR_NAMES[q]).join(', ')} → by place of death` : 'direct' }}
             </td>
             <td class="py-1 text-[var(--ink-2)]">{{ r.causeLabels.join(', ') }}</td>
           </tr>

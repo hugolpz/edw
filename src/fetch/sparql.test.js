@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import elitesResponse from './fixtures/elites-response.json'
 import causesResponse from './fixtures/causes-response.json'
-import { fillTemplate, valuesList, runQuery, groupPersons, mergePersons, parseCauses, causeIdsToFetch, groupByBirthplace, splitYears } from './sparql.js'
+import { fillTemplate, valuesList, runQuery, groupPersons, mergePersons, parseCauses, causeIdsToFetch, groupByDeathPlace, splitYears } from './sparql.js'
 
 describe('fillTemplate', () => {
   it('replaces every placeholder', () => {
@@ -110,27 +110,27 @@ describe('causeIdsToFetch', () => {
   })
 })
 
-describe('groupByBirthplace', () => {
+describe('groupByDeathPlace', () => {
   const uri = (q) => ({ type: 'uri', value: `http://www.wikidata.org/entity/${q}` })
-  const row = (person, birthCountry) => ({
+  const row = (person, deathCountry) => ({
     person: uri(person),
     personLabel: { value: person },
     dod: { value: '1950-01-01T00:00:00Z' },
     occ: uri('Q82955'),
-    ...(birthCountry ? { birthCountry: uri(birthCountry) } : {}),
+    ...(deathCountry ? { deathCountry: uri(deathCountry) } : {}),
   })
 
-  it('assigns people of a former state to the country of their birthplace', () => {
+  it('assigns people of a former state to the country where they died', () => {
     const json = { results: { bindings: [row('Q1', 'Q212'), row('Q2', 'Q232'), row('Q3')] } }
-    const { persons, unassigned } = groupByBirthplace(json, 'Q15180', ['Q212', 'Q159'])
+    const { persons, unassigned } = groupByDeathPlace(json, 'Q15180', ['Q212', 'Q159'])
     expect(persons).toHaveLength(1)
     expect(persons[0]).toMatchObject({ id: 'Q1', countries: ['Q212'], via: ['Q15180'] })
-    expect(unassigned).toEqual({ abroad: 1, noBirthplace: 1 })
+    expect(unassigned).toEqual({ abroad: 1, noDeathPlace: 1 })
   })
 
-  it('keeps every in-scope country when a birthplace has several', () => {
+  it('keeps every in-scope country when a place of death has several', () => {
     const json = { results: { bindings: [row('Q1', 'Q212'), row('Q1', 'Q159')] } }
-    expect(groupByBirthplace(json, 'Q15180', ['Q212', 'Q159']).persons[0].countries).toEqual(['Q212', 'Q159'])
+    expect(groupByDeathPlace(json, 'Q15180', ['Q212', 'Q159']).persons[0].countries).toEqual(['Q212', 'Q159'])
   })
 })
 

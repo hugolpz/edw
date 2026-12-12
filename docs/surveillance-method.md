@@ -89,9 +89,13 @@ mapping instead of hand-made lists.
   recorded).
 - **Citizenship:** people recorded only as citizens of a former state (Soviet
   Union, Yugoslavia, Czechoslovakia, Ottoman Empire, ...) are assigned to
-  today's country of their birthplace. A Soviet minister born in Kyiv counts
-  for Ukraine, even if their career was in Moscow; one born in Kazakhstan is
-  left out. Contested birthplaces (Crimea) can count for two countries.
+  today's country of their place of death, since the death is the event
+  under study. A Soviet minister who died in Kyiv counts for Ukraine,
+  wherever they were born; one who died in Kazakhstan, or in exile abroad,
+  is left out. Moscow concentrates Soviet-era deaths, so Russia gains most.
+  Contested places (Crimea) can count for two countries. People recorded
+  directly as citizens of a country in scope keep that country, wherever
+  they died.
 - **Age:** elites die older than the general public; never compare crude shares.
 - **Reference gaps:** Russian cause-of-death data are restricted since 2022–2024
   and recent Ukrainian data are sparse. Recent baselines for these two

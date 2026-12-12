@@ -12,7 +12,7 @@ export const COUNTRY_LIST = [...countryList]
 
 /**
  * Former states. People whose only citizenship in scope is one of these
- * are assigned to today's country of their birthplace (P19 → P17), if that
+ * are assigned to today's country of their place of death (P20 → P17), if that
  * country is in COUNTRY_LIST. QIDs verified on Wikidata (December 2026).
  */
 export const PREDECESSORS = [

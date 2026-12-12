@@ -20,9 +20,9 @@ const cells = COUNTRY_LIST.length * ANALYZED_TYPES.length
       <li><strong class="text-[var(--ink)]">Coverage:</strong> famous people and some countries are over-represented.</li>
       <li>
         <strong class="text-[var(--ink)]">Former states:</strong> people recorded only as citizens of one of {{ PREDECESSORS.length }} former states (Soviet Union, Yugoslavia, Czechoslovakia, Russian and Ottoman empires, ...)
-        are assigned to today's country of their birthplace ({{ (store.viaShare * 100).toFixed(0) }}% of people here).
-        Left out: {{ fmt(store.predecessors.abroad) }} born outside the countries in scope and {{ fmt(store.predecessors.noBirthplace) }} with no birthplace recorded.
-        A birthplace in a contested area (such as Crimea) can count for two countries.
+        are assigned to today's country of their place of death ({{ (store.viaShare * 100).toFixed(0) }}% of people here).
+        Left out: {{ fmt(store.predecessors.abroad) }} who died outside the countries in scope and {{ fmt(store.predecessors.noDeathPlace) }} with no place of death recorded.
+        A place of death in a contested area (such as Crimea) can count for two countries.
         <template v-if="store.predecessors.failed.length"> {{ store.predecessors.failed.length }} query ranges could not be downloaded.</template>
       </li>
       <li><strong class="text-[var(--ink)]">Classification:</strong> causes map to ICD-10 groups from their ICD-10 code, a reviewed table, or parent classes. Gunshot wounds, hangings and falls from windows without a stated intent count as undetermined.</li>
