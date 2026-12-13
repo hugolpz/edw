@@ -17,9 +17,15 @@ describe('activityGroup', () => {
     expect(activityGroup(['Q164236'])).toBe('journalism') // war correspondent
   })
 
-  it('prefers business, then politics, then journalism', () => {
+  it('maps environmentalists and indigenous leaders to activism', () => {
+    expect(activityGroup(['Q3578589'])).toBe('activism') // environmentalist
+    expect(activityGroup(['Q62933979'])).toBe('activism') // indigenous leader
+  })
+
+  it('prefers business, then politics, then journalism, then activism', () => {
     expect(activityGroup(['Q1930187', 'Q82955'])).toBe('politics')
     expect(activityGroup(['Q82955', 'Q43845'])).toBe('business')
+    expect(activityGroup(['Q3578589', 'Q1930187'])).toBe('journalism')
   })
 
   it('falls back to other', () => {

@@ -101,7 +101,7 @@ mapping instead of hand-made lists.
   and recent Ukrainian data are sparse. Recent baselines for these two
   countries must be extrapolated from earlier trends or taken from modeled
   estimates (GBD), and labeled as such.
-- **Selection:** "elite" = occupation in business, politics or journalism.
+- **Selection:** "elite" = occupation in business, politics, journalism or activism (environmentalists, indigenous leaders).
   Net-worth values cover almost no deceased person (2 found in December 2026).
 
 ## General-public reference data

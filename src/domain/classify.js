@@ -25,9 +25,13 @@ export const OCCUPATION_GROUPS = {
     Q4178004: 'publicist',
     Q164236: 'war correspondent',
   },
+  activism: {
+    Q3578589: 'environmentalist',
+    Q62933979: 'indigenous leader',
+  },
 }
 
-export const ACTIVITIES = ['business', 'politics', 'journalism', 'other']
+export const ACTIVITIES = ['business', 'politics', 'journalism', 'activism', 'other']
 /**
  * Death types aligned with ICD-10 groups, in display order.
  * Order also fixes each type's chart color.

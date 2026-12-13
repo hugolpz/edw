@@ -4,7 +4,7 @@ import { readUrlState, writeUrlState, typeSlug } from './urlState.js'
 const scope = {
   countries: ['Q212', 'Q159'],
   types: ['disease', 'suicide', 'homicide', 'war & execution', 'transport accident'],
-  activities: ['business', 'politics', 'journalism', 'other'],
+  activities: ['business', 'politics', 'journalism', 'activism', 'other'],
   yearMin: 1900,
   yearMax: 2026,
 }

@@ -50,7 +50,7 @@ build removes it. `DATA_DIR` writes the dataset to another folder. Every Wikidat
 `data/raw/`:
 
 - one file per country and occupation group (business, politics,
-  journalism): the country's direct citizens who died;
+  journalism, activism): the country's direct citizens who died;
 - one file per former state, group and year range: their citizens, assigned
   to a country by place of death;
 - `causes.json`: every cause or manner of death met so far, one entry per item.

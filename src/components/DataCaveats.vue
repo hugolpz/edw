@@ -28,7 +28,7 @@ const cells = computed(() => store.loaded.length * ANALYZED_TYPES.length)
       </li>
       <li><strong class="text-[var(--ink)]">Classification:</strong> causes map to ICD-10 groups from their ICD-10 code, a reviewed table, or parent classes. Gunshot wounds, hangings and falls from windows without a stated intent count as undetermined.</li>
       <li><strong class="text-[var(--ink)]">Control:</strong> Hungary is included as a control: a government that calls itself an "illiberal democracy" but has no known pattern of political killings. A signal there would point to a bias in the method.</li>
-      <li><strong class="text-[var(--ink)]">Elite:</strong> an occupation in business, politics or journalism. Net-worth data covers almost no deceased person.</li>
+      <li><strong class="text-[var(--ink)]">Elite:</strong> an occupation in business, politics, journalism or activism (environmentalists, indigenous leaders). Net-worth data covers almost no deceased person.</li>
       <li><strong class="text-[var(--ink)]">Not yet:</strong> comparisons with each country's general public and with EU-27 citizens (WHO and Eurostat baselines).</li>
     </ul>
     <p class="mt-3 text-xs text-[var(--ink-2)]">Wikidata snapshot: {{ fetchedAt.slice(0, 10) }}. Method: docs/surveillance-method.md.</p>
