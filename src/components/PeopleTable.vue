@@ -60,7 +60,7 @@ const optionalLegend = FIELDS.filter((f) => f.optional).map((f) => `${f.short} $
             <td class="num py-1 pr-3 text-right">{{ r.age ?? 'missing' }}</td>
             <td class="py-1 pr-3 capitalize">{{ r.activity }}</td>
             <td class="py-1 pr-3 text-[var(--ink-2)]">
-              {{ r.via?.length ? `${r.via.map((q) => PREDECESSOR_NAMES[q]).join(', ')} → by place of death` : 'direct' }}
+              {{ r.via?.length ? `${r.via.map((q) => PREDECESSOR_NAMES[q]).join(', ')} → by place of death` : r.countries.map((c) => COUNTRIES[c] ?? c).join(', ') }}
             </td>
             <td class="py-1 pr-3 text-[var(--ink-2)]">
               <template v-if="updated(r)">

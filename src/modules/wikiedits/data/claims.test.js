@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hasValue, buildItemClaim, buildTimeClaim, buildReference, editSummary, itemValues, timeValues, editPreview, parseDate, EDITABLE, isDateProperty } from './claims.js'
+import { hasValue, buildItemClaim, buildTimeClaim, buildReference, buildQualifier, birthFromAge, deathTime, QUALIFIERS, editSummary, itemValues, timeValues, editPreview, parseDate, EDITABLE, isDateProperty } from './claims.js'
 
 const claim = (rank, id) => ({ rank, mainsnak: { snaktype: 'value', datavalue: { value: { id } } } })
 
@@ -134,5 +134,67 @@ describe('timeValues', () => {
 describe('editPreview of a date', () => {
   it('names the date without an item id', () => {
     expect(editPreview({ name: 'Ivan', qid: 'Q42', property: 'P569', value: parseDate('1950'), referenceUrl: '' })).toBe('Ivan (Q42): date of birth = 1950, without reference.')
+  })
+})
+
+describe('birthFromAge', () => {
+  const day = (d) => ({ time: `+${d}T00:00:00Z`, precision: 11 })
+
+  it('gives the birth range and its most likely year from a day of death and an age', () => {
+    const b = birthFromAge(day('2020-06-01'), 50)
+    expect(b.earliest).toEqual({ time: '+1969-06-02T00:00:00Z', precision: 11, label: '1969-06-02' })
+    expect(b.latest).toEqual({ time: '+1970-06-01T00:00:00Z', precision: 11, label: '1970-06-01' })
+    expect(b.value).toEqual({ time: '+1969-00-00T00:00:00Z', precision: 9, label: '1969' }) // 213 days in 1969, 152 in 1970
+  })
+
+  it('widens the range when the death is known to the month or the year only', () => {
+    const month = birthFromAge({ time: '+2020-06-00T00:00:00Z', precision: 10 }, 50)
+    expect([month.earliest.label, month.latest.label, month.value.label]).toEqual(['1969-06-02', '1970-06-30', '1969'])
+    const year = birthFromAge({ time: '+2020-00-00T00:00:00Z', precision: 9 }, 50)
+    expect([year.earliest.label, year.latest.label, year.value.label]).toEqual(['1969-01-02', '1970-12-31', '1970'])
+  })
+
+  it('handles a death on 29 February', () => {
+    const b = birthFromAge(day('2020-02-29'), 50)
+    expect([b.earliest.label, b.latest.label]).toEqual(['1969-03-01', '1970-02-28'])
+  })
+
+  it('refuses a missing or imprecise death date and an impossible age', () => {
+    expect(birthFromAge(null, 50)).toBeNull()
+    expect(birthFromAge({ time: '+2020-00-00T00:00:00Z', precision: 8 }, 50)).toBeNull() // decade
+    for (const age of [-1, 131, 50.5, NaN]) expect(birthFromAge(day('2020-06-01'), age)).toBeNull()
+  })
+})
+
+describe('deathTime', () => {
+  it('reads the best-ranked date of death', () => {
+    const t = (time, precision, rank) => ({ rank, mainsnak: { snaktype: 'value', datavalue: { value: { time, precision } } } })
+    const entity = { claims: { P570: [t('+2019-00-00T00:00:00Z', 9, 'normal'), t('+2020-06-01T00:00:00Z', 11, 'preferred')] } }
+    expect(deathTime(entity)).toEqual({ time: '+2020-06-01T00:00:00Z', precision: 11 })
+    expect(deathTime({ claims: {} })).toBeNull()
+  })
+})
+
+describe('buildQualifier', () => {
+  it('adds a date or an item qualifier to a date of birth statement', () => {
+    const date = buildQualifier({ claim: 'Q1$abc', property: 'P1319', value: { time: '+1969-06-02T00:00:00Z', precision: 11 }, token: 't' })
+    expect(date).toMatchObject({ action: 'wbsetqualifier', claim: 'Q1$abc', property: 'P1319', snaktype: 'value', token: 't' })
+    expect(JSON.parse(date.value)).toMatchObject({ time: '+1969-06-02T00:00:00Z', precision: 11, calendarmodel: 'http://www.wikidata.org/entity/Q1985727' })
+    const circa = buildQualifier({ claim: 'Q1$abc', property: 'P1480', value: 'Q5727902', token: 't' })
+    expect(JSON.parse(circa.value)).toEqual({ 'entity-type': 'item', 'numeric-id': 5727902 })
+  })
+
+  it('refuses other qualifiers', () => {
+    expect(QUALIFIERS).toEqual({ P569: ['P1319', 'P1326', 'P1480'] })
+    expect(() => buildQualifier({ claim: 'Q1$abc', property: 'P31', value: 'Q5', token: 't' })).toThrow()
+  })
+})
+
+describe('editPreview of an estimated birth', () => {
+  it('states the range and the qualifiers', () => {
+    const b = birthFromAge({ time: '+2020-06-01T00:00:00Z', precision: 11 }, 50)
+    expect(editPreview({ name: 'Ivan', qid: 'Q42', property: 'P569', value: { ...b.value, estimate: b }, referenceUrl: '' })).toBe(
+      'Ivan (Q42): date of birth = 1969 (circa; earliest date 1969-06-02, latest date 1970-06-01), without reference.',
+    )
   })
 })

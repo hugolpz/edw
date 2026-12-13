@@ -2,204 +2,238 @@
   {
     "qid": "Q212",
     "name": "Ukraine",
+    "code": "ua",
     "iso": "804",
     "region": "Europe"
   },
   {
     "qid": "Q218",
     "name": "Romania",
+    "code": "ro",
     "iso": "642",
     "region": "Europe"
   },
   {
     "qid": "Q219",
     "name": "Bulgaria",
+    "code": "bg",
     "iso": "100",
     "region": "Europe"
   },
   {
     "qid": "Q36",
     "name": "Poland",
+    "code": "pl",
     "iso": "616",
     "region": "Europe"
   },
   {
     "qid": "Q159",
     "name": "Russia",
+    "code": "ru",
     "iso": "643",
     "region": "Europe"
   },
   {
     "qid": "Q43",
     "name": "Turkey",
+    "code": "tr",
     "iso": "792",
     "region": "Europe"
   },
   {
     "qid": "Q184",
     "name": "Belarus",
+    "code": "by",
     "iso": "112",
     "region": "Europe"
   },
   {
     "qid": "Q403",
     "name": "Serbia",
+    "code": "rs",
     "iso": "688",
     "region": "Europe"
   },
   {
     "qid": "Q214",
     "name": "Slovakia",
+    "code": "sk",
     "iso": "703",
     "region": "Europe"
   },
   {
     "qid": "Q28",
     "name": "Hungary",
+    "code": "hu",
     "iso": "348",
     "region": "Europe"
   },
   {
     "qid": "Q20",
     "name": "Norway",
+    "code": "no",
     "iso": "578",
     "region": "Europe"
   },
   {
     "qid": "Q34",
     "name": "Sweden",
+    "code": "se",
     "iso": "752",
     "region": "Europe"
   },
   {
     "qid": "Q33",
     "name": "Finland",
+    "code": "fi",
     "iso": "246",
     "region": "Europe"
   },
   {
     "qid": "Q191",
     "name": "Estonia",
+    "code": "ee",
     "iso": "233",
     "region": "Europe"
   },
   {
     "qid": "Q211",
     "name": "Latvia",
+    "code": "lv",
     "iso": "428",
     "region": "Europe"
   },
   {
     "qid": "Q37",
     "name": "Lithuania",
+    "code": "lt",
     "iso": "440",
     "region": "Europe"
   },
   {
     "qid": "Q414",
     "name": "Argentina",
+    "code": "ar",
     "iso": "032",
     "region": "Latin America"
   },
   {
     "qid": "Q750",
     "name": "Bolivia",
+    "code": "bo",
     "iso": "068",
     "region": "Latin America"
   },
   {
     "qid": "Q298",
     "name": "Chile",
+    "code": "cl",
     "iso": "152",
     "region": "Latin America"
   },
   {
     "qid": "Q739",
     "name": "Colombia",
+    "code": "co",
     "iso": "170",
     "region": "Latin America"
   },
   {
     "qid": "Q800",
     "name": "Costa Rica",
+    "code": "cr",
     "iso": "188",
     "region": "Latin America"
   },
   {
     "qid": "Q241",
     "name": "Cuba",
+    "code": "cu",
     "iso": "192",
     "region": "Latin America"
   },
   {
     "qid": "Q786",
     "name": "Dominican Republic",
+    "code": "do",
     "iso": "214",
     "region": "Latin America"
   },
   {
     "qid": "Q736",
     "name": "Ecuador",
+    "code": "ec",
     "iso": "218",
     "region": "Latin America"
   },
   {
     "qid": "Q792",
     "name": "El Salvador",
+    "code": "sv",
     "iso": "222",
     "region": "Latin America"
   },
   {
     "qid": "Q774",
     "name": "Guatemala",
+    "code": "gt",
     "iso": "320",
     "region": "Latin America"
   },
   {
     "qid": "Q790",
     "name": "Haiti",
+    "code": "ht",
     "iso": "332",
     "region": "Latin America"
   },
   {
     "qid": "Q783",
     "name": "Honduras",
+    "code": "hn",
     "iso": "340",
     "region": "Latin America"
   },
   {
     "qid": "Q811",
     "name": "Nicaragua",
+    "code": "ni",
     "iso": "558",
     "region": "Latin America"
   },
   {
     "qid": "Q804",
     "name": "Panama",
+    "code": "pa",
     "iso": "591",
     "region": "Latin America"
   },
   {
     "qid": "Q733",
     "name": "Paraguay",
+    "code": "py",
     "iso": "600",
     "region": "Latin America"
   },
   {
     "qid": "Q419",
     "name": "Peru",
+    "code": "pe",
     "iso": "604",
     "region": "Latin America"
   },
   {
     "qid": "Q77",
     "name": "Uruguay",
+    "code": "uy",
     "iso": "858",
     "region": "Latin America"
   },
   {
     "qid": "Q717",
     "name": "Venezuela",
+    "code": "ve",
     "iso": "862",
     "region": "Latin America"
   }

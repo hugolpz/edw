@@ -1,5 +1,7 @@
 // Dashboard settings in the address bar, so a view can be shared as a link:
-// ?countries=Q212,Q159&country=Q212&type=homicide&activity=all&among=recorded&from=1990&to=2026&age=18-70
+// ?countries=ua,ru&country=ua&type=homicide&activity=all&among=recorded&from=1990&to=2026&age=18-70
+// Countries are written with their web-domain code (ISO 3166-1 alpha-2, lower
+// case, `code` in countries.json); QIDs are still read, for older links.
 // Pure functions: the store decides when to read and write.
 
 /** "war & execution" → "war-execution": readable in a URL, no escaping needed. */
@@ -13,15 +15,23 @@ const year = (text) => (/^\d{4}$/.test(text ?? '') ? Number(text) : null)
  * contains. Unknown or malformed values are left out, so a bad link still opens.
  *
  * @param {string} search query string
- * @param {{ countries: string[], types: string[], activities: string[], yearMin: number, yearMax: number, ageMin?: number, ageMax?: number }} scope
+ * @param {{ countries: string[], codes?: Record<string, string>, types: string[], activities: string[], yearMin: number, yearMax: number, ageMin?: number, ageMax?: number }} scope
+ *   `codes`: country code per QID ({ Q212: 'ua' }).
  */
-export function readUrlState(search, { countries, types, activities, yearMin, yearMax, ageMin = 0, ageMax = 120 }) {
+export function readUrlState(search, { countries, codes = {}, types, activities, yearMin, yearMax, ageMin = 0, ageMax = 120 }) {
   const params = new URLSearchParams(search)
   const out = {}
-  const loaded = [...new Set((params.get('countries') ?? '').toUpperCase().split(',').filter((q) => countries.includes(q)))]
+  // "ru", "RU" or "Q159" -> "Q159"; null for anything else.
+  const byCode = Object.fromEntries(Object.entries(codes).map(([qid, code]) => [code.toLowerCase(), qid]))
+  const toQid = (text) => {
+    const t = (text ?? '').trim()
+    const qid = byCode[t.toLowerCase()] ?? t.toUpperCase()
+    return countries.includes(qid) ? qid : null
+  }
+  const loaded = [...new Set((params.get('countries') ?? '').split(',').map(toQid).filter(Boolean))]
   if (loaded.length) out.loaded = loaded
-  const country = params.get('country')?.toUpperCase()
-  if (countries.includes(country)) out.country = country
+  const country = toQid(params.get('country'))
+  if (country) out.country = country
   const type = types.find((t) => typeSlug(t) === params.get('type'))
   if (type) out.type = type
   const activity = params.get('activity')
@@ -52,11 +62,12 @@ export function readUrlState(search, { countries, types, activities, yearMin, ye
  * Query string with every setting written out (a shared link keeps its meaning
  * if the defaults change), keeping parameters it does not own, such as `view`.
  */
-export function writeUrlState({ loaded, country, type, activity, knownOnly, from, to, ageMin: lo, ageMax: hi }, search, { ageMin = 0, ageMax = 120 } = {}) {
+export function writeUrlState({ loaded, country, type, activity, knownOnly, from, to, ageMin: lo, ageMax: hi }, search, { ageMin = 0, ageMax = 120, codes = {} } = {}) {
   const params = new URLSearchParams(search)
   for (const k of KEYS) params.delete(k)
-  if (loaded?.length) params.set('countries', loaded.join(','))
-  params.set('country', country)
+  const code = (qid) => codes[qid] ?? qid
+  if (loaded?.length) params.set('countries', loaded.map(code).join(','))
+  params.set('country', code(country))
   params.set('type', typeSlug(type))
   params.set('activity', activity)
   params.set('among', knownOnly ? 'recorded' : 'all')

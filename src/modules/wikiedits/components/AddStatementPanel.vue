@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '../../auth/store.js'
 import { AuthExpiredError } from '../../auth/wikiApi.js'
-import { EDITABLE, editPreview, isDateProperty, itemValues, parseDate, timeValues } from '../data/claims.js'
+import { EDITABLE, birthFromAge, deathTime, editPreview, isDateProperty, itemValues, parseDate, timeValues } from '../data/claims.js'
 import { addStatement, fetchEntity, fetchLabels } from '../data/editApi.js'
 import EntitySearch from './EntitySearch.vue'
 
@@ -20,12 +20,18 @@ const emit = defineEmits(['saved'])
 
 const auth = useAuthStore()
 const property = ref(props.initialProperty)
-const current = ref({ status: 'loading', values: {}, labels: {}, error: '' })
+const current = ref({ status: 'loading', values: {}, labels: {}, death: null, error: '' })
 const value = ref(null)
 const dateText = ref('') // typed date, for date properties
 const isDate = computed(() => isDateProperty(property.value))
-watch(dateText, (t) => {
-  if (isDate.value) value.value = parseDate(t)
+// A date of birth can also be estimated from the age at death (date of death read from the item).
+const dateMode = ref('date') // date | age
+const ageText = ref('')
+const estimate = computed(() => (dateMode.value === 'age' && /^\d{1,3}$/.test(ageText.value.trim()) ? birthFromAge(current.value.death, Number(ageText.value)) : null))
+const deathLabel = computed(() => current.value.death && timeValues({ claims: { P570: [{ rank: 'normal', mainsnak: { snaktype: 'value', datavalue: { value: current.value.death } } }] } }, 'P570')[0]?.label)
+watch([dateText, estimate, dateMode], () => {
+  if (!isDate.value) return
+  value.value = dateMode.value === 'age' ? (estimate.value ? { ...estimate.value.value, estimate: estimate.value } : null) : parseDate(dateText.value)
 })
 const referenceUrl = ref('')
 const status = ref('idle') // idle | saving | done | existing
@@ -35,21 +41,22 @@ const showAllLinks = ref(false)
 const LINKS_SHOWN = 6
 
 async function loadCurrent() {
-  current.value = { status: 'loading', values: {}, labels: {}, error: '' }
+  current.value = { status: 'loading', values: {}, labels: {}, death: null, error: '' }
   const qid = props.qid
   try {
     const entity = await fetchEntity(qid, { props: 'info|claims' })
     const values = Object.fromEntries(Object.keys(EDITABLE).map((p) => [p, isDateProperty(p) ? timeValues(entity, p) : itemValues(entity, p)]))
     const labels = await fetchLabels(Object.values(values).flat().map((v) => v.qid))
-    if (qid === props.qid) current.value = { status: 'ready', values, labels, error: '' }
+    if (qid === props.qid) current.value = { status: 'ready', values, labels, death: deathTime(entity), error: '' }
   } catch (e) {
-    if (qid === props.qid) current.value = { status: 'error', values: {}, labels: {}, error: e.message }
+    if (qid === props.qid) current.value = { status: 'error', values: {}, labels: {}, death: null, error: e.message }
   }
 }
 
 function reset() {
   value.value = null
   dateText.value = ''
+  ageText.value = ''
   referenceUrl.value = ''
   status.value = 'idle'
   error.value = ''
@@ -66,6 +73,7 @@ watch(() => props.initialProperty, (p) => (property.value = p))
 watch(property, () => {
   value.value = null
   dateText.value = ''
+  ageText.value = ''
   status.value = 'idle'
   error.value = ''
 })
@@ -158,6 +166,9 @@ async function save() {
                 <p class="font-semibold text-[var(--good)]">
                   + {{ finding.value.label }} <span v-if="finding.value.qid" class="font-normal text-[var(--ink-2)]">{{ finding.value.qid }}</span>
                 </p>
+                <p v-if="finding.value.estimate" class="text-xs text-[var(--ink-2)]">
+                  circa · earliest date {{ finding.value.estimate.earliest.label }} · latest date {{ finding.value.estimate.latest.label }}
+                </p>
                 <p v-if="finding.url" class="text-xs text-[var(--ink-2)]">
                   reference
                   <a class="break-all underline" :href="finding.url" target="_blank" rel="noopener">{{ shortUrl(finding.url) }}</a>,
@@ -210,9 +221,37 @@ async function save() {
         <fieldset id="edit-value">
           <legend class="hud-label">2 · Value of {{ EDITABLE[property] }}</legend>
           <template v-if="isDate">
-            <p class="mt-1 text-xs text-[var(--ink-2)]">Type the date as precise as the source gives it: a year (1950), a month (1950-03) or a day (1950-03-04). Gregorian calendar.</p>
-            <input v-model="dateText" class="hud-control mt-2 w-40" :class="dateText && !value ? 'border-[var(--alert)]' : ''" placeholder="YYYY-MM-DD" inputmode="numeric" :aria-invalid="!!dateText && !value" aria-label="Date of birth" />
-            <p v-if="dateText && !value" class="mt-1 text-sm text-[var(--alert)]">Not a valid past date: use YYYY, YYYY-MM or YYYY-MM-DD.</p>
+            <div class="mt-1 flex flex-wrap items-center gap-2 text-xs" role="group" aria-label="What the source gives">
+              <span class="text-[var(--ink-2)]">The source gives</span>
+              <button
+                v-for="(label, mode) in { date: 'the date', age: 'an age at death' }"
+                :key="mode"
+                type="button"
+                class="hud-button !px-2 !py-0.5 !text-xs"
+                :class="dateMode === mode ? 'border-[var(--hud)] bg-[var(--hud-dim)]' : 'opacity-70'"
+                :aria-pressed="dateMode === mode"
+                @click="dateMode = mode"
+              >{{ label }}</button>
+            </div>
+            <template v-if="dateMode === 'date'">
+              <p class="mt-2 text-xs text-[var(--ink-2)]">Type the date as precise as the source gives it: a year (1950), a month (1950-03) or a day (1950-03-04). Gregorian calendar.</p>
+              <input v-model="dateText" class="hud-control mt-2 w-40" :class="dateText && !value ? 'border-[var(--alert)]' : ''" placeholder="YYYY-MM-DD" inputmode="numeric" :aria-invalid="!!dateText && !value" aria-label="Date of birth" />
+              <p v-if="dateText && !value" class="mt-1 text-sm text-[var(--alert)]">Not a valid past date: use YYYY, YYYY-MM or YYYY-MM-DD.</p>
+            </template>
+            <template v-else>
+              <p v-if="!current.death" class="mt-2 text-sm text-[var(--alert)]">
+                No date of death on Wikidata (at least to the year): the birth cannot be worked out from an age. Add the date of death on Wikidata first.
+              </p>
+              <template v-else>
+                <p class="mt-2 text-xs text-[var(--ink-2)]">Died {{ deathLabel }} (on Wikidata). Age at death, as the source gives it:</p>
+                <input v-model="ageText" class="hud-control mt-2 w-24" :class="ageText && !estimate ? 'border-[var(--alert)]' : ''" placeholder="age" inputmode="numeric" :aria-invalid="!!ageText && !estimate" aria-label="Age at death" />
+                <p v-if="ageText && !estimate" class="mt-1 text-sm text-[var(--alert)]">Type a whole number of years, 0 to 130.</p>
+                <p v-else-if="estimate" class="mt-1 text-sm">
+                  Born between <strong>{{ estimate.earliest.label }}</strong> and <strong>{{ estimate.latest.label }}</strong>.
+                  Saved as <strong>{{ estimate.value.label }}</strong> (the year holding most of that range), with the qualifiers earliest date, latest date and sourcing circumstances = circa.
+                </p>
+              </template>
+            </template>
           </template>
           <template v-else>
             <p class="mt-1 text-xs text-[var(--ink-2)]">
@@ -260,7 +299,7 @@ async function save() {
           <p class="mt-1 text-xs text-[var(--ink-2)]">{{ value ? 'Check “Your findings” in the table above, then save.' : 'Pick a value first.' }}</p>
           <div class="mt-2 flex flex-wrap items-center gap-3">
             <button class="hud-button" type="submit" :disabled="!canSave">{{ status === 'saving' ? 'Saving…' : `Save to Wikidata as ${auth.userName}` }}</button>
-            <button v-if="value || dateText || referenceUrl" class="text-sm underline" type="button" @click="reset">Clear</button>
+            <button v-if="value || dateText || ageText || referenceUrl" class="text-sm underline" type="button" @click="reset">Clear</button>
           </div>
         </fieldset>
       </template>

@@ -63,6 +63,10 @@ export const COUNTRIES = Object.fromEntries(COUNTRY_LIST.map((c) => [c.qid, c.na
 /** ISO numeric code to QID, for the world map. */
 export const ISO_TO_QID = Object.fromEntries(COUNTRY_LIST.map((c) => [c.iso, c.qid]))
 
+/** QID to web-domain country code (ISO 3166-1 alpha-2, lower case), for the address bar. */
+export const COUNTRY_CODES = Object.fromEntries(COUNTRY_LIST.map((c) => [c.qid, c.code]))
+const BUNDLED_CODES = { ...COUNTRY_CODES }
+
 /**
  * Use the country list stored in the dataset (written by the data commands),
  * so a country added on the server shows without rebuilding the app.
@@ -74,6 +78,9 @@ export function useCountryList(list) {
   for (const c of list) {
     COUNTRIES[c.qid] = c.name
     ISO_TO_QID[c.iso] = c.qid
+    // A dataset written before codes existed has none: keep the bundled one.
+    const code = c.code ?? BUNDLED_CODES[c.qid]
+    if (code) COUNTRY_CODES[c.qid] = code
   }
 }
 

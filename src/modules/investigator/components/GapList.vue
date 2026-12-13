@@ -20,7 +20,10 @@ const hitTitle = (r) => Object.entries(r.counts).map(([k, n]) => `${k}: ${n}`).j
   <section id="case-files" class="hud-panel space-y-2" aria-label="People">
     <h2 class="hud-title">03 · Case files</h2>
     <p class="text-sm text-[var(--ink-2)]">
-      {{ store.allGaps.length.toLocaleString('en') }} people without {{ MISSING[store.filters.missing].label }}, most recent deaths first<template v-if="store.search.trim()">; {{ store.gaps.length.toLocaleString('en') }} match the search</template><template v-if="store.gaps.length > LIMIT"> (first {{ LIMIT }} shown)</template>.
+      <template v-if="store.search.trim()">
+        <strong class="num text-[var(--ink)]">{{ store.gaps.length.toLocaleString('en') }}</strong> of {{ store.allGaps.length.toLocaleString('en') }} people without {{ MISSING[store.filters.missing].label }} match the search</template>
+      <template v-else><strong class="num text-[var(--ink)]">{{ store.allGaps.length.toLocaleString('en') }}</strong> people without {{ MISSING[store.filters.missing].label }}</template>,
+      most recent deaths first<template v-if="store.gaps.length > LIMIT"> (first {{ LIMIT }} shown)</template>.
     </p>
     <label class="flex items-center gap-2 text-sm">
       <span class="hud-label">Search</span>

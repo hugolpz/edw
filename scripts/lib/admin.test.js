@@ -15,9 +15,13 @@ describe('normalizeQid', () => {
 describe('parseCountryLookup', () => {
   const json = (bindings) => ({ results: { bindings } })
 
-  it('reads name and ISO numeric code', () => {
-    const result = parseCountryLookup(json([{ label: { value: 'Norway' }, iso: { value: '578' } }]), 'Q20')
-    expect(result).toEqual({ qid: 'Q20', name: 'Norway', iso: '578' })
+  it('reads name, country code (ISO alpha-2, lower case) and ISO numeric code', () => {
+    const result = parseCountryLookup(json([{ label: { value: 'Norway' }, code: { value: 'NO' }, iso: { value: '578' } }]), 'Q20')
+    expect(result).toEqual({ qid: 'Q20', name: 'Norway', code: 'no', iso: '578' })
+  })
+
+  it('refuses a country without a two-letter code (P297): the address bar needs it', () => {
+    expect(() => parseCountryLookup(json([{ label: { value: 'Norway' }, iso: { value: '578' } }]), 'Q20')).toThrow('P297')
   })
 
   it('refuses an item without an ISO 3166 numeric code (not a country)', () => {

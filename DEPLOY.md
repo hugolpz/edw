@@ -180,7 +180,9 @@ logged-in user. Without these settings the site is read-only.
    `"enabled":true` and the client id, never the secret.
 
 Edits go through `POST /api/wiki`, which only relays: edit tokens, user info,
-new cause-of-death (P509) and manner-of-death (P1196) statements with their
+new statements of the properties the edit form offers (cause of death P509,
+manner of death P1196, sex or gender P21, ethnic group P172, date of birth
+P569; one list, `EDITABLE` in `src/modules/wikiedits/data/claims.js`) with their
 references, and edits of the user's own `User:<name>/edw` page on Meta (the
 user name comes from Wikimedia, never from the browser). Everything else is
 refused.

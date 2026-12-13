@@ -65,7 +65,7 @@ the tool. A full download from scratch takes about 30 minutes.
 
 | Command | What it does |
 |---|---|
-| `npm run data:add -- Q20 Europe` | List a country in `src/domain/countries.json`: English name and ISO 3166 numeric code (P299) from Wikidata, region for the picker (`Other` if left out). Refuses an item with no ISO code. No download. |
+| `npm run data:add -- Q20 Europe` | List a country in `src/domain/countries.json`: English name, two-letter country code (P297, for links) and ISO 3166 numeric code (P299, for the map) from Wikidata, region for the picker (`Other` if left out). Refuses an item without both codes. No download. |
 | `npm run data:sync` | Download missing cache files (new countries, edited queries, failed year ranges, new causes), then write the dataset. Existing files are not downloaded again. |
 | `npm run data:refresh -- Q20` | Re-download one country's direct citizens, then sync. Keeps the former-state files and `causes.json`. |
 | `npm run data:reset` | Delete the whole cache and download everything again (about 30 minutes). |
@@ -102,12 +102,15 @@ age is unknown are always kept). Its settings live in the address,
 so any view can be shared: the **Share** button copies the link.
 
 ```
-?country=Q212&type=homicide&activity=all&among=recorded&from=1990&to=2026&age=18-70
+?countries=ua,pl,ru,by&country=ua&type=homicide&activity=all&among=recorded&from=1990&to=2026&age=18-70
 ```
 
-`country` is a QID from `src/domain/countries.json`; `type` a death type with
+`countries` (the loaded countries) and `country` (the focus) use web-domain
+country codes, ISO 3166-1 alpha-2 in lower case (`ua`, `ru`, `co`): the `code`
+of each country in `src/domain/countries.json`, its conversion table to QIDs.
+QIDs (`Q212`) are still read, so older links keep working. `type` a death type with
 dashes (`war-execution`, `transport-accident`); `activity` `all`, `business`,
-`politics` or `journalism`; `among` `recorded` (deaths with a recorded cause)
+`politics`, `journalism` or `activism`; `among` `recorded` (deaths with a recorded cause)
 or `all`; `from` and `to` years of death; `age` an age-at-death range
 (`18-70`) or `all`. Unknown values are ignored.
 
@@ -167,7 +170,11 @@ limit the statistics: about 9 in 10 deaths have no recorded cause.
 5. **Edit Wikidata**: the form first shows what the item already says
    (cause and manner of death, sex or gender, ethnic group, date of birth).
    A date of birth is typed as a year, a month or a day (YYYY, YYYY-MM,
-   YYYY-MM-DD) and saved at that precision. Logged-in users then add a missing value in
+   YYYY-MM-DD) and saved at that precision. When the source only gives an
+   age at death, the form works out the birth range from the date of death on
+   Wikidata (to the day, month or year) and saves the year holding most of
+   it, with the qualifiers earliest date (P1319), latest date (P1326) and
+   sourcing circumstances (P1480) = circa. Logged-in users then add a missing value in
    four steps: which property, the value (frequent values as quick picks, or
    a Wikidata search), a reference URL (the links cited in the biographies are
    offered, likely obituaries first, since Wikipedia itself is not accepted as

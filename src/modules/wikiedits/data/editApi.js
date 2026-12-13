@@ -1,5 +1,5 @@
 import { META, WIKIDATA, csrfToken, readApi, relay, WikiError } from '../../auth/wikiApi.js'
-import { buildItemClaim, buildTimeClaim, buildReference, editSummary, hasValue, isDateProperty } from './claims.js'
+import { buildItemClaim, buildTimeClaim, buildReference, editSummary, hasValue, isDateProperty, buildQualifier, CIRCA } from './claims.js'
 import { formatKeywordPage, keywordPageTitle, parseKeywords } from './keywordPage.js'
 
 /** Labels, statements and latest revision id of an item (anonymous read). */
@@ -29,6 +29,8 @@ export async function searchItems(text, { signal } = {}) {
 
 /**
  * Add `property` = `value` (an item id, or a date from parseDate) to `qid`, then a reference URL if one is given.
+ * A date estimated from an age at death (`value.estimate`, from birthFromAge)
+ * also gets its qualifiers: earliest date, latest date, circa.
  * Re-reads the item first: if somebody added a value meanwhile, nothing is
  * written and { existing: true } is returned.
  */
@@ -40,6 +42,13 @@ export async function addStatement({ qid, property, value, referenceUrl, token, 
   const created = await relay(WIKIDATA, build({ qid, property, value, baserevid: entity.lastrevid, summary: editSummary(property), token: csrf }), token)
   const statement = created.claim?.id
   let revid = created.pageinfo?.lastrevid ?? null
+  if (value?.estimate && statement) {
+    const qualifiers = [['P1319', value.estimate.earliest], ['P1326', value.estimate.latest], ['P1480', CIRCA]]
+    for (const [qualifier, v] of qualifiers) {
+      const added = await relay(WIKIDATA, buildQualifier({ claim: statement, property: qualifier, value: v, token: csrf }), token)
+      revid = added.pageinfo?.lastrevid ?? revid
+    }
+  }
   if (referenceUrl && statement) {
     const referenced = await relay(WIKIDATA, buildReference({ statement, property, url: referenceUrl, retrieved: today, token: csrf }), token)
     revid = referenced.pageinfo?.lastrevid ?? revid

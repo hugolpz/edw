@@ -5,7 +5,11 @@ export function normalizeQid(input) {
   return match[1].toUpperCase()
 }
 
-/** Country entry from the lookup query (label and ISO 3166 numeric code, P299). */
+/**
+ * Country entry from the lookup query: label, country code (ISO 3166-1
+ * alpha-2, P297, lower case: the web-domain code used in the address bar)
+ * and ISO 3166 numeric code (P299, used by the map).
+ */
 export function parseCountryLookup(json, qid) {
   const row = json.results.bindings[0]
   if (!row) throw new Error(`${qid} not found on Wikidata`)
@@ -14,14 +18,19 @@ export function parseCountryLookup(json, qid) {
   if (!iso || !/^\d{3}$/.test(iso)) {
     throw new Error(`${qid} (${name ?? 'no label'}) has no ISO 3166 numeric code (P299): not a country, or not one the map can show`)
   }
-  return { qid, name, iso }
+  const code = row.code?.value
+  if (!code || !/^[A-Za-z]{2}$/.test(code)) {
+    throw new Error(`${qid} (${name ?? 'no label'}) has no two-letter country code (P297), needed in the address bar`)
+  }
+  return { qid, name, code: code.toLowerCase(), iso }
 }
 
 // English label, else the label for all languages (mul).
-export const lookupQuery = (qid) => `SELECT ?label ?iso WHERE {
+export const lookupQuery = (qid) => `SELECT ?label ?code ?iso WHERE {
   OPTIONAL { wd:${qid} rdfs:label ?en . FILTER(lang(?en) = "en") }
   OPTIONAL { wd:${qid} rdfs:label ?mul . FILTER(lang(?mul) = "mul") }
   BIND(COALESCE(?en, ?mul) AS ?label)
+  OPTIONAL { wd:${qid} wdt:P297 ?code . }
   OPTIONAL { wd:${qid} wdt:P299 ?iso . }
 } LIMIT 1`
 

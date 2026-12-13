@@ -4,7 +4,7 @@ import { getIndex, loadCountry } from '../dataset.js'
 import { mergeCountryFiles } from '../domain/datasetFiles.js'
 import { sortByViolentShare, typesFromCauses, toRecord } from '../domain/aggregate.js'
 import { ACTIVITIES, DEATH_TYPES } from '../domain/classify.js'
-import { DEFAULT_LOADED } from '../domain/countries.js'
+import { COUNTRY_CODES, DEFAULT_LOADED } from '../domain/countries.js'
 import { compareMatrix, inYears, inAges, clampAges, timeSeries, deathYear, AGE_MIN, AGE_MAX } from '../domain/compare.js'
 import { leads } from '../domain/leads.js'
 import { readUrlState, writeUrlState } from '../domain/urlState.js'
@@ -149,10 +149,10 @@ export const useDashboardStore = defineStore('dashboard', () => {
     ageMin: filters.ageMin,
     ageMax: filters.ageMax,
   }))
-  const AGE_SCOPE = { ageMin: AGE_MIN, ageMax: AGE_MAX }
+  const AGE_SCOPE = { ageMin: AGE_MIN, ageMax: AGE_MAX, codes: COUNTRY_CODES }
   const query = (params) => params.toString().replaceAll('%2C', ',') // readable country lists
   function applyUrl(search) {
-    const s = readUrlState(search, { countries: AVAILABLE_IDS, types: ANALYZED_TYPES, activities: ACTIVITIES, yearMin: YEAR_MIN, yearMax: YEAR_MAX, ...AGE_SCOPE })
+    const s = readUrlState(search, { countries: AVAILABLE_IDS, codes: COUNTRY_CODES, types: ANALYZED_TYPES, activities: ACTIVITIES, yearMin: YEAR_MIN, yearMax: YEAR_MAX, ...AGE_SCOPE })
     if (s.ageMin !== undefined) setAges(s.ageMin, s.ageMax)
     setFocus(s.country, s.type)
     if (s.activity) filters.activity = s.activity

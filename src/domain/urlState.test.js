@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { readUrlState, writeUrlState, typeSlug } from './urlState.js'
 
+const codes = { Q212: 'ua', Q159: 'ru' }
 const scope = {
   countries: ['Q212', 'Q159'],
+  codes,
   types: ['disease', 'suicide', 'homicide', 'war & execution', 'transport accident'],
   activities: ['business', 'politics', 'journalism', 'activism', 'other'],
   yearMin: 1900,
@@ -51,17 +53,17 @@ describe('writeUrlState', () => {
   const state = { country: 'Q212', type: 'war & execution', activity: 'all', knownOnly: true, from: 1990, to: 2026 }
 
   it('writes every setting, so a link keeps its meaning if defaults change', () => {
-    expect(writeUrlState(state, '').toString()).toBe('country=Q212&type=war-execution&activity=all&among=recorded&from=1990&to=2026')
+    expect(writeUrlState(state, '', { codes }).toString()).toBe('country=ua&type=war-execution&activity=all&among=recorded&from=1990&to=2026')
   })
 
   it('keeps unrelated parameters such as the view', () => {
-    expect(writeUrlState({ ...state, knownOnly: false }, '?view=investigator&country=Q159').toString()).toBe(
-      'view=investigator&country=Q212&type=war-execution&activity=all&among=all&from=1990&to=2026',
+    expect(writeUrlState({ ...state, knownOnly: false }, '?view=investigator&country=ru', { codes }).toString()).toBe(
+      'view=investigator&country=ua&type=war-execution&activity=all&among=all&from=1990&to=2026',
     )
   })
 
   it('reads back what it writes', () => {
-    expect(readUrlState(`?${writeUrlState(state, '')}`, scope)).toEqual(state)
+    expect(readUrlState(`?${writeUrlState(state, '', { codes })}`, scope)).toEqual(state)
   })
 })
 
@@ -84,6 +86,22 @@ describe('age range in the URL', () => {
     const base = { country: 'Q212', type: 'homicide', activity: 'all', knownOnly: true, from: 1900, to: 2026 }
     expect(writeUrlState({ ...base, ageMin: 18, ageMax: 70 }, '', ages).get('age')).toBe('18-70')
     expect(writeUrlState({ ...base, ageMin: 0, ageMax: 120 }, '', ages).get('age')).toBe('all')
+  })
+})
+
+describe('country codes in the URL', () => {
+  it('reads web-domain country codes, in any case', () => {
+    expect(readUrlState('?country=ru', scope)).toEqual({ country: 'Q159' })
+    expect(readUrlState('?countries=ua,RU,xx', scope)).toEqual({ loaded: ['Q212', 'Q159'] })
+  })
+
+  it('still reads QIDs, so older links keep working, without counting a country twice', () => {
+    expect(readUrlState('?countries=Q212,ru,ua&country=Q159', scope)).toEqual({ loaded: ['Q212', 'Q159'], country: 'Q159' })
+  })
+
+  it('writes codes, and the QID for a country without a code', () => {
+    const base = { country: 'Q212', type: 'homicide', activity: 'all', knownOnly: true, from: 1900, to: 2026 }
+    expect(writeUrlState({ ...base, loaded: ['Q212', 'Q159', 'Q999'] }, '', { codes }).get('countries')).toBe('ua,ru,Q999')
   })
 })
 

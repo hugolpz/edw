@@ -1,7 +1,7 @@
 // Pure helpers to read and write item-valued statements on Wikidata,
 // adapted from lingua-deck's wikiedits (which writes coordinates).
 
-/** Properties the Investigator can add, with their labels. Mirrors server/relay.mjs. */
+/** Properties the Investigator can add, with their labels. The server's edit allow-list (server/relay.mjs) reads this list. */
 export const EDITABLE = {
   P509: 'cause of death',
   P1196: 'manner of death',
@@ -62,10 +62,65 @@ export function parseDate(text) {
   return { time: `+${y}-${mo ?? '00'}-${d ?? '00'}T00:00:00Z`, precision: d ? 11 : mo ? 10 : 9, label }
 }
 
+/**
+ * Qualifiers the tool may add, per statement property: on a date of birth
+ * estimated from an age at death, earliest date (P1319), latest date (P1326)
+ * and sourcing circumstances (P1480) = circa. The server reads this list too.
+ */
+export const QUALIFIERS = { P569: ['P1319', 'P1326', 'P1480'] }
+export const CIRCA = 'Q5727902'
+
+const DAY = 86_400_000
+const pad = (n, w = 2) => String(n).padStart(w, '0')
+const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate() // m: 1-12
+const dayTime = (date) => {
+  const label = `${pad(date.getUTCFullYear(), 4)}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`
+  return { time: `+${label}T00:00:00Z`, precision: 11, label }
+}
+/** The same day `years` earlier; 29 February becomes 28 February in a common year. */
+function yearsBefore([y, m, d], years) {
+  const year = y - years
+  return new Date(Date.UTC(year, m - 1, Math.min(d, daysIn(year, m))))
+}
+
+/** Best-ranked date of death (P570) of an item, as { time, precision }; null if none. */
+export function deathTime(entity) {
+  const claims = valued(entity?.claims?.P570).filter((c) => c.rank !== 'deprecated').sort((a, b) => RANK_ORDER[a.rank] - RANK_ORDER[b.rank])
+  const value = claims[0]?.mainsnak.datavalue.value
+  return value?.time ? { time: value.time, precision: value.precision } : null
+}
+
+/**
+ * Date of birth estimated from the date of death and the age at death.
+ * Born between `earliest` and `latest` (day precision; a death known to the
+ * month or year widens the range); `value` is the year holding most of
+ * that range, at year precision. Null without a death date at year
+ * precision or better, or for an age that is not a whole number 0–130.
+ */
+export function birthFromAge(death, age) {
+  if (!death?.time || death.precision < 9 || !Number.isInteger(age) || age < 0 || age > 130) return null
+  const [y, m, d] = death.time.replace(/^\+/, '').slice(0, 10).split('-').map(Number)
+  const first = death.precision >= 11 ? [y, m, d] : death.precision === 10 ? [y, m, 1] : [y, 1, 1]
+  const last = death.precision >= 11 ? [y, m, d] : death.precision === 10 ? [y, m, daysIn(y, m)] : [y, 12, 31]
+  const latest = yearsBefore(last, age) // turned `age` on or before the death
+  const earliest = new Date(yearsBefore(first, age + 1).getTime() + DAY) // not yet `age + 1`
+  // Year with the most days of the range; the earlier one on a tie.
+  let best = null
+  for (let year = earliest.getUTCFullYear(); year <= latest.getUTCFullYear(); year++) {
+    const from = Math.max(earliest.getTime(), Date.UTC(year, 0, 1))
+    const to = Math.min(latest.getTime(), Date.UTC(year, 11, 31))
+    const days = (to - from) / DAY + 1
+    if (!best || days > best.days) best = { year, days }
+  }
+  const label = pad(best.year, 4)
+  return { value: { time: `+${label}-00-00T00:00:00Z`, precision: 9, label }, earliest: dayTime(earliest), latest: dayTime(latest) }
+}
+
 /** One sentence saying what a save will write, shown before the user confirms. */
 export function editPreview({ name, qid, property, value, referenceUrl, today = new Date().toISOString().slice(0, 10) }) {
   const ref = referenceUrl?.trim() ? `reference ${referenceUrl.trim()}, retrieved ${today}` : 'without reference'
-  return `${name} (${qid}): ${EDITABLE[property]} = ${value.label}${value.qid ? ` (${value.qid})` : ''}, ${ref}.`
+  const estimate = value.estimate ? ` (circa; earliest date ${value.estimate.earliest.label}, latest date ${value.estimate.latest.label})` : ''
+  return `${name} (${qid}): ${EDITABLE[property]} = ${value.label}${value.qid ? ` (${value.qid})` : ''}${estimate}, ${ref}.`
 }
 
 export const editSummary = (property) => `Add ${EDITABLE[property]} (Elite Mortality Watch investigator)`
@@ -116,6 +171,26 @@ export function buildReference({ statement, property, url, retrieved, token }) {
     snaks: JSON.stringify(snaks),
     'snaks-order': JSON.stringify(['P854', 'P813']),
     summary: 'Add reference (Elite Mortality Watch investigator)',
+    token,
+  }
+}
+
+/**
+ * Parameters of `action=wbsetqualifier` adding a qualifier to statement
+ * `claim`: a date ({ time, precision }) or an item id.
+ */
+export function buildQualifier({ claim, property, value, token }) {
+  if (!/^Q\d+\$[\w-]+$/i.test(claim ?? '')) throw new RangeError(`Not a statement id: ${claim}`)
+  if (!Object.values(QUALIFIERS).flat().includes(property)) throw new RangeError(`This qualifier cannot be added here: ${property}`)
+  const item = ITEM.exec(typeof value === 'string' ? value : '')
+  if (!item && !value?.time) throw new RangeError('The qualifier value must be a date or an item')
+  return {
+    action: 'wbsetqualifier',
+    claim,
+    property,
+    snaktype: 'value',
+    value: JSON.stringify(item ? { 'entity-type': 'item', 'numeric-id': Number(item[1]) } : { time: value.time, timezone: 0, before: 0, after: 0, precision: value.precision, calendarmodel: GREGORIAN }),
+    summary: 'Add qualifier (Elite Mortality Watch investigator)',
     token,
   }
 }
