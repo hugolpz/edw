@@ -48,7 +48,7 @@ export const KEY_SOURCES = [
     author: 'UNESCO',
     description: 'Compiles official UN data on killed journalists and media workers since 1993 alongside judicial inquiry and impunity statuses by country. Data since 1993 (judicial follow-up since 2006; online since 2018).',
     url: 'https://www.unesco.org/en/safety-journalists/observatory',
-    mapUrl: 'https://www.unesco.org/en/safety-journalists/observatory',
+    mapUrl: 'https://www.unesco.org/en/safety-journalists/observatory/statistics?#map-container',
   },
   {
     slug: 'eiu-democracy-index',

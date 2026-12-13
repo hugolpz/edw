@@ -6,7 +6,7 @@ import { feature } from 'topojson-client'
 import world from 'world-atlas/countries-110m.json'
 import { useDashboardStore } from '../stores/dashboard.js'
 import { COUNTRIES, ISO_TO_QID } from '../domain/countries.js'
-import { ratioColor, ALERT, LOW, MID, INK } from '../theme.js'
+import { ratioColor, ALERT, LOW, INK, MAP } from '../theme.js'
 import { ratioText } from '../charts/scale.js'
 import { showTooltip, hideTooltip } from '../tooltip.js'
 
@@ -29,10 +29,23 @@ const view = ref('region')
 
 const store = useDashboardStore()
 const { acrossCountries, focus, loaded } = storeToRefs(store)
-const shapes = computed(() => shapesFor(view.value, loaded.value))
+// Drawn last on top: loaded countries, then the focus, so their outlines are not covered by neighbors.
+const layer = (s) => (!s.qid || !loaded.value.includes(s.qid) ? 0 : s.qid === focus.value.country ? 2 : 1)
+const shapes = computed(() => shapesFor(view.value, loaded.value).sort((a, b) => layer(a) - layer(b)))
 const cellOf = computed(() => Object.fromEntries(acrossCountries.value.map((c) => [c.country, c])))
 const isLoaded = (qid) => loaded.value.includes(qid)
-const NOT_LOADED = '#2a3038'
+// Fill and border of each piece of land (see MAP in theme.js).
+function fillOf(qid) {
+  if (!qid) return MAP.outside
+  if (!isLoaded(qid)) return MAP.notLoaded
+  const c = cellOf.value[qid]
+  return !c || !c.enough || c.ratio === null ? 'url(#too-few)' : ratioColor(c.ratio, MAP.mid)
+}
+function strokeOf(qid) {
+  if (qid && qid === focus.value.country) return INK
+  if (!qid) return MAP.outsideStroke
+  return isLoaded(qid) ? MAP.loadedStroke : MAP.notLoadedStroke
+}
 
 /** Click: open a loaded country's file, or download and add one. Shift+click: remove a loaded country. */
 function pick(qid, event) {
@@ -58,20 +71,27 @@ function hover(event, qid) {
       <div class="flex items-center gap-2 text-xs text-[var(--ink-2)]">
         <button class="hud-button px-2 py-0.5 text-[11px]" @click="view = view === 'world' ? 'region' : 'world'">{{ view === 'world' ? 'Zoom to region' : 'Whole world' }}</button>
         <span>¼×</span>
-        <span class="h-2 w-28 rounded" :style="{ background: `linear-gradient(90deg, ${LOW}, ${MID}, ${ALERT})` }"></span>
+        <span class="h-2 w-28 rounded" :style="{ background: `linear-gradient(90deg, ${LOW}, ${MAP.mid}, ${ALERT})` }"></span>
         <span>4×</span>
-        <span class="ml-2 inline-block h-2 w-3 rounded bg-[#222]"></span><span>too few deaths</span>
-        <span class="ml-2 inline-block h-2 w-3 rounded" :style="{ background: NOT_LOADED }"></span><span>not loaded</span>
+        <svg class="ml-2 inline-block h-2.5 w-3.5 rounded-sm" aria-hidden="true"><rect width="100%" height="100%" fill="url(#too-few)" /></svg><span>too few deaths</span>
+        <span class="ml-2 inline-block h-2.5 w-3.5 rounded-sm border" :style="{ background: MAP.notLoaded, borderColor: MAP.notLoadedStroke }"></span><span>not loaded</span>
       </div>
     </div>
     <svg :viewBox="`0 0 ${W} ${H}`" class="w-full overflow-hidden" role="img" :aria-label="`World map of ${focus.type} ratios by country`">
+      <defs>
+        <!-- Loaded, but too few expected deaths to test: hatched, so it does not read as a ratio. -->
+        <pattern id="too-few" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" :fill="MAP.tooFew" />
+          <line x1="0" y1="0" x2="0" y2="6" :stroke="MAP.mid" stroke-width="2" />
+        </pattern>
+      </defs>
       <path
         v-for="s in shapes"
         :key="s.id"
         :d="s.d"
-        :fill="!s.qid ? '#151a20' : isLoaded(s.qid) ? ratioColor(cellOf[s.qid]?.ratio) : NOT_LOADED"
-        :stroke="s.qid === focus.country ? INK : s.qid ? '#191919' : '#232a33'"
-        :stroke-width="s.qid === focus.country ? 2 : 0.6"
+        :fill="fillOf(s.qid)"
+        :stroke="strokeOf(s.qid)"
+        :stroke-width="s.qid === focus.country ? 2 : s.qid && isLoaded(s.qid) ? 0.8 : 0.5"
         :class="s.qid ? 'cursor-pointer' : ''"
         :tabindex="s.qid ? 0 : -1"
         @pointermove="s.qid && hover($event, s.qid)"

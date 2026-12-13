@@ -32,9 +32,25 @@ const mix = (a, b, t) => {
 /**
  * Diverging color for an observed/expected ratio on a log scale:
  * gray at 1, red for excess, blue for deficit, saturating at 4× and ¼.
+ * `mid` is the gray at 1 (the map uses a lighter one, to stand out from the land around it).
  */
-export function ratioColor(ratio) {
+export function ratioColor(ratio, mid = MID) {
   if (ratio === null || ratio === undefined) return '#222222'
   const t = Math.max(-1, Math.min(1, Math.log2(Math.max(ratio, 1e-3)) / 2))
-  return t >= 0 ? mix(MID, ALERT, t) : mix(MID, LOW, -t)
+  return t >= 0 ? mix(mid, ALERT, t) : mix(mid, LOW, -t)
+}
+
+/**
+ * Map land, in steps of lightness on the dark surface: land outside the
+ * tool, countries not loaded (both neutral, so they never read as a ratio),
+ * then loaded countries: ratio colors around `mid`, outlined in light gray.
+ */
+export const MAP = {
+  outside: '#252525',
+  outsideStroke: '#333333',
+  notLoaded: '#3a3a3a',
+  notLoadedStroke: '#545454',
+  mid: '#707070',
+  loadedStroke: INK_2,
+  tooFew: '#2b2b2b',
 }
