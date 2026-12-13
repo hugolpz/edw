@@ -29,7 +29,7 @@ export async function loadIndex() {
   } catch (error) {
     if (error.status !== 404) throw error
     index = await loadLegacy().catch(() => {
-      throw new Error('No dataset yet: data/index.json is missing. Run npm run fetch-countries.')
+      throw new Error('No dataset yet: data/index.json is missing. Run npm run data:sync.')
     })
   }
   // Regions group the country picker; an index without them borrows those of the app's own list.

@@ -10,13 +10,13 @@ export async function fetchEntity(qid, { props = 'info|labels|claims|sitelinks',
   return entity
 }
 
-/** English labels and descriptions of items: { Q1: { label, description } }. */
+/** English labels (else the label for all languages, mul) and descriptions of items: { Q1: { label, description } }. */
 export async function fetchLabels(qids, { signal } = {}) {
   const ids = [...new Set(qids.filter(Boolean))]
   if (!ids.length) return {}
-  const json = await readApi(WIKIDATA, { action: 'wbgetentities', ids: ids.slice(0, 50).join('|'), props: 'labels|descriptions', languages: 'en', formatversion: '1' }, { signal })
+  const json = await readApi(WIKIDATA, { action: 'wbgetentities', ids: ids.slice(0, 50).join('|'), props: 'labels|descriptions', languages: 'en|mul', formatversion: '1' }, { signal })
   return Object.fromEntries(
-    Object.entries(json.entities ?? {}).map(([id, e]) => [id, { label: e.labels?.en?.value ?? id, description: e.descriptions?.en?.value ?? '' }]),
+    Object.entries(json.entities ?? {}).map(([id, e]) => [id, { label: e.labels?.en?.value ?? e.labels?.mul?.value ?? id, description: e.descriptions?.en?.value ?? '' }]),
   )
 }
 

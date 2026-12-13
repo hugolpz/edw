@@ -8,6 +8,7 @@ import { deathType } from '../domain/classify.js'
 import { COUNTRIES } from '../domain/countries.js'
 import { deathYear } from '../domain/compare.js'
 import CaseUpdateTag from './CaseUpdateTag.vue'
+import PersonLinks from './PersonLinks.vue'
 
 /**
  * Cases that moved on Wikidata since the snapshot: people of the loaded
@@ -67,7 +68,7 @@ const history = (qid) => `https://www.wikidata.org/w/index.php?title=${qid}&acti
         <tbody>
           <tr v-for="x in updates" :key="x.r.id" class="border-t border-white/5 align-top">
             <td class="py-1 pr-3">
-              <a :href="`https://www.wikidata.org/wiki/${x.r.id}`" target="_blank" rel="noopener" class="text-[var(--hud)] hover:underline">{{ x.r.name }}</a>
+              <PersonLinks :qid="x.r.id" :name="x.r.name" />
             </td>
             <td class="py-1 pr-3 text-[var(--ink-2)]">{{ x.r.countries.map((c) => COUNTRIES[c]).join(', ') }}</td>
             <td class="num py-1 pr-3">{{ deathYear(x.r) }}</td>

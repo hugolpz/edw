@@ -47,22 +47,35 @@ ratio compares a country with the **other loaded countries**, so the choice
 of countries changes the ratios. A dataset in the old single-file format
 (`public/data/elites.json`) is still read when no index exists; the next
 build removes it. `DATA_DIR` writes the dataset to another folder. Every Wikidata query result is cached in
-`data/raw/` under a hash of the query: a command only downloads what is
-missing. Set `WIKIDATA_CONTACT` (an email or URL) so Wikidata can identify
+`data/raw/`:
+
+- one file per country and occupation group (business, politics,
+  journalism): the country's direct citizens who died;
+- one file per former state, group and year range: their citizens, assigned
+  to a country by place of death;
+- `causes.json`: every cause or manner of death met so far, one entry per item.
+
+A file's name carries a hash of its query text, so editing a query in
+`queries/` makes all of that query's files missing. A former-state year range
+that failed is not saved, so it counts as missing too. Every build goes through
+**all** countries of `countries.json` (new ones included) and downloads only
+the files that are missing. It never downloads an existing file again: new deaths and
+Wikidata edits to people already downloaded only arrive with a refresh. Set `WIKIDATA_CONTACT` (an email or URL) so Wikidata can identify
 the tool. A full download from scratch takes about 30 minutes.
 
 | Command | What it does |
 |---|---|
-| `npm run add-country -- Q20 Europe` | **addCountry**: if the country is not in the system yet, look up its English name and ISO 3166 numeric code (P299) on Wikidata and add it to `src/domain/countries.json`, with the region given after the QID (it groups the country picker; `Other` when left out). Refuses an item with no ISO code (not a country). Downloads nothing. |
-| `npm run fetch-country -- Q20` | **fetchCountry**: add the country first if needed (as `add-country`), then download its people and rebuild the dataset. Other countries come from the cache. |
-| `npm run refresh-country -- Q20` | **refreshCountryData**: drop that country's cached queries and download them again (new deaths, corrected causes on Wikidata), then rebuild. |
-| `npm run refresh-countries` | **refreshCountries**: drop the whole cache (all countries, former states, causes of death) and download everything again. |
-| `npm run fetch-countries` | Download only what is missing for every country in the list, then rebuild the dataset. Alias: `npm run fetch-data`. |
+| `npm run data:add -- Q20 Europe` | List a country in `src/domain/countries.json`: English name and ISO 3166 numeric code (P299) from Wikidata, region for the picker (`Other` if left out). Refuses an item with no ISO code. No download. |
+| `npm run data:sync` | Download missing cache files (new countries, edited queries, failed year ranges, new causes), then write the dataset. Existing files are not downloaded again. |
+| `npm run data:refresh -- Q20` | Re-download one country's direct citizens, then sync. Keeps the former-state files and `causes.json`. |
+| `npm run data:reset` | Delete the whole cache and download everything again (about 30 minutes). |
+
+To add a country: `data:add`, then `data:sync`.
 
 A QID can also be given as a Wikidata URL. Keep the log of a long run:
 
 ```bash
-npm run refresh-countries > data/fetch.log 2>&1
+npm run data:reset > data/fetch.log 2>&1
 ```
 
 ```bash
@@ -76,8 +89,8 @@ Notes:
 - Citizens of former states (Soviet Union, Yugoslavia, Czechoslovakia, ...,
   listed in `PREDECESSORS` in `src/domain/countries.js`) are downloaded with
   today's country of their place of death, for every country at once. Adding a
-  country re-reads them from the cache. `refresh-country` does not refresh
-  them; `refresh-countries` does. Their queries are split by years of death
+  country re-reads them from the cache. `data:refresh` does not refresh
+  them; `data:reset` does. Their queries are split by years of death
   whenever Wikidata times out.
 - Commit `src/domain/countries.json` after adding a country: on Toolforge
   each deploy installs the list from the repository (see `DEPLOY.md`).

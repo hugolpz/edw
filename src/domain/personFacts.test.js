@@ -22,12 +22,24 @@ describe('factsQuery', () => {
 describe('parseFacts', () => {
   it('groups values per person, once each, and records people with none', () => {
     const facts = parseFacts({ results: { bindings: [b('Q1', 'Q6581097', 'male', 'Q1', 'Ukrainians'), b('Q1', 'Q6581097', 'male', 'Q2', 'Jews'), b('Q2')] } }, ['Q1', 'Q2', 'Q3'])
-    const none = { gender: [], ethnic: [], causes: [], manners: [] }
+    const none = { gender: [], ethnic: [], causes: [], manners: [], wikis: {} }
     expect(facts).toEqual({
       Q1: { ...none, gender: [{ qid: 'Q6581097', label: 'male' }], ethnic: [{ qid: 'Q1', label: 'Ukrainians' }, { qid: 'Q2', label: 'Jews' }] },
       Q2: none,
       Q3: none,
     })
+  })
+})
+
+describe('parseFacts, Wikipedia articles', () => {
+  it('keeps one article URL per Wikipedia language, from the wiki host', () => {
+    const art = (lang, title) => ({ person: { value: 'http://www.wikidata.org/entity/Q1' }, article: { value: `https://${lang}.wikipedia.org/wiki/${title}` }, wiki: { value: `https://${lang}.wikipedia.org/` } })
+    const f = parseFacts({ results: { bindings: [art('uk', 'A'), art('zh-min-nan', 'B'), art('uk', 'A')] } }, ['Q1']).Q1
+    expect(f.wikis).toEqual({ uk: 'https://uk.wikipedia.org/wiki/A', 'zh-min-nan': 'https://zh-min-nan.wikipedia.org/wiki/B' })
+  })
+
+  it('asks for Wikipedia sitelinks', () => {
+    expect(factsQuery(['Q1'])).toMatch(/wikibase:wikiGroup "wikipedia"/)
   })
 })
 

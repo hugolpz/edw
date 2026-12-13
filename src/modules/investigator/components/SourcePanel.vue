@@ -5,6 +5,8 @@ import { MISSING } from '../domain/gaps.js'
 import { isDeathCategory, searchLinks } from '../domain/sources.js'
 import { COUNTRIES } from '../../../domain/countries.js'
 import { deathYear } from '../../../domain/compare.js'
+import { wikidataUrl, wikipediaLinks } from '../../../domain/personLinks.js'
+import { useFactsStore } from '../../../stores/facts.js'
 import AddStatementPanel from '../../wikiedits/components/AddStatementPanel.vue'
 
 const store = useInvestigatorStore()
@@ -13,6 +15,9 @@ const person = computed(() => store.selected)
 const initialProperty = computed(() => MISSING[store.filters.missing].properties[0])
 const links = computed(() => (person.value ? searchLinks(person.value.name, deathYear(person.value)) : []))
 const MAX_HITS = 30
+const facts = useFactsStore()
+// English Wikipedia when it has the person, else up to 3 from the largest Wikipedias.
+const articles = computed(() => (person.value ? wikipediaLinks(facts.byId[person.value.id]?.wikis) : []))
 
 function saved(edit) {
   store.markEdited(person.value.id, edit)
@@ -28,7 +33,10 @@ function saved(edit) {
         <p class="text-xl font-semibold">{{ person.name }}</p>
         <p class="text-sm text-[var(--ink-2)]">
           {{ person.countries.map((c) => COUNTRIES[c]).join(', ') }} · <span class="capitalize">{{ person.activity }}</span> · died {{ deathYear(person) }}<template v-if="person.age !== null"> aged {{ person.age }}</template>
-          · <a class="underline" :href="`https://www.wikidata.org/wiki/${person.id}`" target="_blank" rel="noopener">Wikidata {{ person.id }}</a>
+          · <a class="underline" :href="wikidataUrl(person.id)" target="_blank" rel="noopener">Wikidata {{ person.id }}</a>
+          <template v-for="a in articles" :key="a.lang">
+            · <a class="underline" :href="a.url" target="_blank" rel="noopener" :lang="a.lang">Wikipedia ({{ a.lang }})</a>
+          </template>
         </p>
         <p class="mt-2 flex flex-wrap gap-2 text-sm">
           <a v-for="l in links" :key="l.label" class="hud-button" :href="l.url" target="_blank" rel="noopener">Search {{ l.label }} ↗</a>

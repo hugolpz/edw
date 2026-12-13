@@ -8,6 +8,7 @@ import { useFactsStore } from '../stores/facts.js'
 import { FIELDS } from '../domain/personFacts.js'
 import MissingBadges from './MissingBadges.vue'
 import CaseUpdateTag from './CaseUpdateTag.vue'
+import PersonLinks from './PersonLinks.vue'
 import { caseUpdate } from '../domain/personFacts.js'
 
 const PAGE = 50
@@ -23,7 +24,8 @@ const values = (id, key) => facts.byId[id]?.[key]
 const updated = (r) => caseUpdate(r, facts.byId[r.id])
 /** Cause and manner labels on Wikidata now. */
 const nowLabels = (r) => [...facts.byId[r.id].causes, ...facts.byId[r.id].manners].map((v) => v.label)
-const legend = FIELDS.map((f) => `${f.short} ${f.label}`).join(' · ')
+const legend = FIELDS.filter((f) => !f.optional).map((f) => `${f.short} ${f.label}`).join(' · ')
+const optionalLegend = FIELDS.filter((f) => f.optional).map((f) => `${f.short} ${f.label}`).join(' · ')
 </script>
 
 <template>
@@ -32,7 +34,7 @@ const legend = FIELDS.map((f) => `${f.short} ${f.label}`).join(' · ')
     <p class="mb-2 text-xs text-[var(--ink-2)]">{{ people.length }} people. Each name opens the Wikidata record, so every count can be checked against its source.
       <span v-if="facts.pending" role="status"> Reading gender and ethnic group from Wikidata ({{ facts.pending }} left)…</span>
       <span v-if="facts.error" class="text-[var(--alert)]" role="alert"> {{ facts.error }}</span>
-      <br />Missing on Wikidata, lit in red: {{ legend }}.
+      <br />Missing on Wikidata, lit in red: {{ legend }}. Lit in green when recorded (usually left empty): {{ optionalLegend }}.
     </p>
     <div class="overflow-x-auto">
       <table class="w-full text-sm">
@@ -52,7 +54,7 @@ const legend = FIELDS.map((f) => `${f.short} ${f.label}`).join(' · ')
         <tbody>
           <tr v-for="r in visible" :key="r.id" class="border-t border-white/5">
             <td class="py-1 pr-3">
-              <a :href="`https://www.wikidata.org/wiki/${r.id}`" target="_blank" rel="noopener" class="text-[var(--hud)] hover:underline">{{ r.name }}</a>
+              <PersonLinks :qid="r.id" :name="r.name" />
             </td>
             <td class="num py-1 pr-3">{{ deathYear(r) }}</td>
             <td class="num py-1 pr-3 text-right">{{ r.age ?? 'missing' }}</td>

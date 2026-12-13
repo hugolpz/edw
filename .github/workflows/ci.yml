@@ -43,7 +43,7 @@ jobs:
       # The data commands must at least start and refuse a bad QID, with no network call.
       - name: Data commands smoke test
         run: |
-          if npm run --silent add-country -- not-a-qid 2>err.txt; then echo "bad QID accepted"; exit 1; fi
+          if npm run --silent data:add -- not-a-qid 2>err.txt; then echo "bad QID accepted"; exit 1; fi
           grep -q 'Expected a Wikidata QID' err.txt
 
       # Starts the real server and checks what it serves. No Wikidata, Toolforge or secret needed.

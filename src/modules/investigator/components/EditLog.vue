@@ -2,6 +2,7 @@
 import { useInvestigatorStore } from '../store.js'
 import { useAuthStore } from '../../auth/store.js'
 import { EDITABLE } from '../../wikiedits/data/claims.js'
+import PersonLinks from '../../../components/PersonLinks.vue'
 
 const store = useInvestigatorStore()
 const auth = useAuthStore()
@@ -14,7 +15,7 @@ const time = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit
     <ol class="mt-2 space-y-1 text-sm">
       <li v-for="e in store.edits" :key="`${e.qid}-${e.property}-${e.revid}`">
         <span class="text-[var(--ink-2)]">{{ time(e.at) }}</span>
-        {{ e.name }}: {{ EDITABLE[e.property] }} = {{ e.value.label }}
+        <PersonLinks :qid="e.qid" :name="e.name" />: {{ EDITABLE[e.property] }} = {{ e.value.label }}
         <a v-if="e.revid" class="underline" :href="`https://www.wikidata.org/w/index.php?diff=${e.revid}`" target="_blank" rel="noopener">edit ↗</a>
       </li>
     </ol>

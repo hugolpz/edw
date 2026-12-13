@@ -6,31 +6,52 @@
 const ITEM = /^Q\d+$/
 const qidOf = (uri) => uri?.split('/').pop()
 
-/** Fields checked on each person, in display order, with the property to add. */
+/**
+ * Fields checked on each person, in display order, with the property to add.
+ * `optional`: usually left empty on Wikidata, so its absence is not flagged;
+ * its presence is.
+ */
 export const FIELDS = [
   { key: 'cause', short: 'C', label: 'cause of death', property: 'P509' },
   { key: 'manner', short: 'M', label: 'manner of death', property: 'P1196' },
   { key: 'gender', short: 'G', label: 'sex or gender', property: 'P21' },
-  { key: 'ethnic', short: 'E', label: 'ethnic group', property: 'P172' },
+  { key: 'ethnic', short: 'E', label: 'ethnic group', property: 'P172', optional: true },
   { key: 'birth', short: 'B', label: 'date of birth', property: 'P569' },
 ]
 
-/** SPARQL for gender, ethnic group, cause and manner of death (with English labels) of these people. */
+/**
+ * SPARQL for gender, ethnic group, cause and manner of death (with English
+ * labels) of these people, and their Wikipedia articles. The articles come in
+ * a separate UNION branch so they do not multiply the other rows.
+ */
 export function factsQuery(qids) {
   for (const q of qids) if (!ITEM.test(q)) throw new RangeError(`Not an item id: ${q}`)
-  return `SELECT ?person ?gender ?genderLabel ?ethnic ?ethnicLabel ?cause ?causeLabel ?manner ?mannerLabel WHERE {
-  VALUES ?person { ${qids.map((q) => `wd:${q}`).join(' ')} }
-  OPTIONAL { ?person wdt:P21 ?gender . }
-  OPTIONAL { ?person wdt:P172 ?ethnic . }
-  OPTIONAL { ?person wdt:P509 ?cause . }
-  OPTIONAL { ?person wdt:P1196 ?manner . }
+  const values = `VALUES ?person { ${qids.map((q) => `wd:${q}`).join(' ')} }`
+  return `SELECT ?person ?gender ?genderLabel ?ethnic ?ethnicLabel ?cause ?causeLabel ?manner ?mannerLabel ?article ?wiki WHERE {
+  {
+    ${values}
+    OPTIONAL { ?person wdt:P21 ?gender . }
+    OPTIONAL { ?person wdt:P172 ?ethnic . }
+    OPTIONAL { ?person wdt:P509 ?cause . }
+    OPTIONAL { ?person wdt:P1196 ?manner . }
+  } UNION {
+    ${values}
+    ?article schema:about ?person ; schema:isPartOf ?wiki .
+    ?wiki wikibase:wikiGroup "wikipedia" .
+  }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }
 }`
 }
 
-/** { QID: { gender, ethnic, causes, manners: [{qid,label}] } } for every person asked, values once each. */
+/** Language code of a Wikipedia from its address: https://zh-min-nan.wikipedia.org/ -> zh-min-nan. */
+const wikiLang = (uri) => uri?.match(/^https?:\/\/([^.]+)\.wikipedia\.org/)?.[1]
+
+/**
+ * { QID: { gender, ethnic, causes, manners: [{qid,label}], wikis: {lang: article URL} } }
+ * for every person asked, values once each.
+ */
 export function parseFacts(json, qids) {
-  const facts = Object.fromEntries(qids.map((q) => [q, { gender: [], ethnic: [], causes: [], manners: [] }]))
+  const facts = Object.fromEntries(qids.map((q) => [q, { gender: [], ethnic: [], causes: [], manners: [], wikis: {} }]))
   const add = (list, qid, label) => qid && !list.some((v) => v.qid === qid) && list.push({ qid, label: label ?? qid })
   for (const row of json.results?.bindings ?? []) {
     const f = facts[qidOf(row.person?.value)]
@@ -39,6 +60,8 @@ export function parseFacts(json, qids) {
     add(f.ethnic, qidOf(row.ethnic?.value), row.ethnicLabel?.value)
     add(f.causes, qidOf(row.cause?.value), row.causeLabel?.value)
     add(f.manners, qidOf(row.manner?.value), row.mannerLabel?.value)
+    const lang = wikiLang(row.wiki?.value)
+    if (lang && row.article?.value) f.wikis[lang] = row.article.value
   }
   return facts
 }

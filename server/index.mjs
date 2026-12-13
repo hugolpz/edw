@@ -124,7 +124,7 @@ async function serveStatic(req, res, pathname) {
   const file = isData
     ? await resolveIn(DATA, rel.slice('data/'.length))
     : (await resolveIn(DIST, rel || 'index.html')) ?? (await resolveIn(DIST, 'index.html'))
-  if (!file) return json(res, 404, { error: isData ? 'no such data file: run npm run fetch-countries' : 'run npm run build first' })
+  if (!file) return json(res, 404, { error: isData ? 'no such data file: run npm run data:sync' : 'run npm run build first' })
   const { mtimeMs, mtime } = await stat(file)
   const headers = { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream', 'Last-Modified': mtime.toUTCString(), Vary: 'Accept-Encoding' }
   if (isData) headers['Cache-Control'] = 'no-cache' // revalidate: data is refreshed in place

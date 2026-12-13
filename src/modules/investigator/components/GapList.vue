@@ -6,6 +6,7 @@ import { COUNTRIES } from '../../../domain/countries.js'
 import { deathYear } from '../../../domain/compare.js'
 import MissingBadges from '../../../components/MissingBadges.vue'
 import CaseUpdateTag from '../../../components/CaseUpdateTag.vue'
+import PersonLinks from '../../../components/PersonLinks.vue'
 
 const store = useInvestigatorStore()
 const LIMIT = 200
@@ -49,7 +50,7 @@ const hitTitle = (r) => Object.entries(r.counts).map(([k, n]) => `${k}: ${n}`).j
             @click="store.select(r.id)"
             @keydown.enter="store.select(r.id)"
           >
-            <td class="py-1 pr-2">{{ r.name }} <CaseUpdateTag :record="r" short /></td>
+            <td class="py-1 pr-2"><PersonLinks :qid="r.id" :name="r.name" plain /> <CaseUpdateTag :record="r" short /></td>
             <td class="py-1 pr-2 text-[var(--ink-2)]">{{ r.countries.map((c) => COUNTRIES[c]).join(', ') }}</td>
             <td class="num py-1 pr-2">{{ deathYear(r) }}</td>
             <td class="num py-1 pr-2">{{ r.age ?? '–' }}</td>

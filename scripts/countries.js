@@ -1,9 +1,14 @@
-// Data commands for countries. Run through npm (see README):
-//   npm run add-country -- Q20 Europe add a country to countries.json (region optional, groups the picker)
-//   npm run fetch-country -- Q20      add it if needed, download what is missing
-//   npm run refresh-country -- Q20    download that country's people again
-//   npm run refresh-countries         download everything again
-//   npm run fetch-countries           download only what is missing, rebuild
+// Data commands (see README, "Data commands"):
+//   npm run data:add -- Q20 [region]  add a country in the countries.json listing; no download
+//   npm run data:sync                 download newly added countries and missing files
+//   npm run data:refresh -- Q20       force download for one country, then synch
+//   npm run data:reset                force download for every countries (~30 min)
+//
+// Cache (data/raw/): one file per country × occupation group, one per former
+// state × group × year range, and causes.json (one entry per cause item).
+// "Missing" = no file yet: a newly listed country, a query edited since (file
+// names hash the query text), a failed year range, a cause never seen.
+
 import { normalizeQid, parseCountryLookup, withCountry, lookupQuery } from './lib/admin.js'
 import { readCountries, writeCountries, runWithRetry, buildDataset, dropCountryCache, dropAllCache } from './lib/pipeline.js'
 
@@ -31,23 +36,23 @@ async function refreshCountry(input) {
 
 const COMMANDS = {
   add: addCountry,
-  fetch: async (input, region) => {
-    await addCountry(input, region)
-    await buildDataset()
-  },
+  sync: buildDataset,
   refresh: refreshCountry,
-  'refresh-all': async () => {
+  reset: async () => {
     await dropAllCache()
     console.log('Dropped the whole cache.')
     await buildDataset()
   },
-  build: buildDataset,
 }
 
 const [command, argument, region] = process.argv.slice(2)
 const run = COMMANDS[command]
-if (!run || (['add', 'fetch', 'refresh'].includes(command) && !argument)) {
-  console.error('Usage: node scripts/countries.js add|fetch <QID> [region]  or  refresh <QID>  or  refresh-all|build')
+if (!run || (['add', 'refresh'].includes(command) && !argument)) {
+  console.error(`Usage: node scripts/countries.js <command>
+  add <QID> [region]  list a country; no download
+  sync                download missing cache files, write the dataset
+  refresh <QID>       re-download one country, then sync
+  reset               re-download everything`)
   process.exit(1)
 }
 try {

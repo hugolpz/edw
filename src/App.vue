@@ -13,6 +13,7 @@ import TimeSeriesChart from './components/TimeSeriesChart.vue'
 import DeathMix from './components/DeathMix.vue'
 import PeopleTable from './components/PeopleTable.vue'
 import CaseUpdates from './components/CaseUpdates.vue'
+import KeySources from './components/KeySources.vue'
 import DataCaveats from './components/DataCaveats.vue'
 import ChartTooltip from './components/ChartTooltip.vue'
 import CountryPicker from './components/CountryPicker.vue'
@@ -64,6 +65,7 @@ function show(name) {
     <DeathMix />
     <PeopleTable />
     <CaseUpdates />
+    <KeySources />
     <DataCaveats :fetched-at="store.fetchedAt" />
     </div>
     <ChartTooltip />

@@ -69,7 +69,7 @@ Download the data once (about 30 minutes; the site is not needed for this):
 
 ```bash
 toolforge jobs run fetch --image node20 --mem 2Gi \
-  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh fetch-countries"
+  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh data:sync"
 tail -f ~/www/js/data/fetch.log       # done when it says "Saved … people"
 ```
 
@@ -90,19 +90,19 @@ Weekly, as a scheduled job (all countries from scratch):
 
 ```bash
 toolforge jobs run refresh --image node20 --mem 2Gi --schedule "17 3 * * 1" \
-  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh refresh-countries"
+  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh data:reset"
 ```
 
 One country, now:
 
 ```bash
 toolforge jobs run refresh-q159 --image node20 --mem 2Gi \
-  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh refresh-country -- Q159"
+  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh data:refresh -- Q159"
 ```
 
 The dataset is replaced in place: visitors get it on their next reload, with
-no restart. Note that `refresh-countries` deletes the cache first; if
-Wikidata fails half way, the next `fetch-countries` resumes from what was
+no restart. Note that `data:reset` deletes the cache first; if
+Wikidata fails half way, the next `data:sync` resumes from what was
 saved. Delete finished one-off jobs with `toolforge jobs delete <name>`.
 
 ## Add a country
@@ -110,7 +110,7 @@ saved. Delete finished one-off jobs with `toolforge jobs delete <name>`.
 Add it in the repository, so the next deploy keeps it:
 
 ```bash
-npm run add-country -- Q20            # on your computer
+npm run data:add -- Q20               # on your computer
 ```
 
 Commit `src/domain/countries.json` and push: CI deploys the new list. Then
@@ -118,7 +118,7 @@ download its data on Toolforge:
 
 ```bash
 toolforge jobs run fetch-q20 --image node20 --mem 2Gi \
-  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh fetch-countries"
+  --command "bash /data/project/edw/www/js/scripts/toolforge/npm.sh data:sync"
 ```
 
 ## Automatic deploy from GitHub

@@ -1,5 +1,5 @@
 // Download pipeline: Wikidata queries, cache in data/raw/, dataset output.
-// Used by scripts/countries.js (the npm commands) and scripts/fetch-data.js.
+// Used by scripts/countries.js (the npm data:* commands).
 import { readFile, writeFile, mkdir, readdir, rm, rename } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'

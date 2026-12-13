@@ -3,7 +3,7 @@ import countryList from './countries.json' with { type: 'json' }
 /**
  * Nations in scope (P27 country of citizenship), from countries.json:
  * QID, English name and ISO 3166 numeric code (P299, used by the world map),
- * all taken from Wikidata. Add a country with `npm run add-country -- Q…`
+ * all taken from Wikidata. Add a country with `npm run data:add -- Q…`
  * (see README), not by hand. Notes: Hungary is a control ("illiberal
  * democracy" without a known killing pattern); the Nordic and Baltic
  * countries are stable democracies, mostly a neutral reference.

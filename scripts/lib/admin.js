@@ -17,8 +17,11 @@ export function parseCountryLookup(json, qid) {
   return { qid, name, iso }
 }
 
+// English label, else the label for all languages (mul).
 export const lookupQuery = (qid) => `SELECT ?label ?iso WHERE {
-  OPTIONAL { wd:${qid} rdfs:label ?label . FILTER(lang(?label) = "en") }
+  OPTIONAL { wd:${qid} rdfs:label ?en . FILTER(lang(?en) = "en") }
+  OPTIONAL { wd:${qid} rdfs:label ?mul . FILTER(lang(?mul) = "mul") }
+  BIND(COALESCE(?en, ?mul) AS ?label)
   OPTIONAL { wd:${qid} wdt:P299 ?iso . }
 } LIMIT 1`
 
