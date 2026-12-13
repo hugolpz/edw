@@ -29,9 +29,16 @@ const suggestUrl = `https://meta.wikimedia.org/w/index.php?${new URLSearchParams
         <p class="text-xs uppercase tracking-wide text-[var(--ink-2)]">{{ s.author }}</p>
         <a :href="s.url" target="_blank" rel="noopener" class="font-semibold text-[var(--hud)] hover:underline">{{ s.title }} ↗</a>
         <p class="text-sm text-[var(--ink-2)]">{{ s.description }}</p>
-        <div class="mt-auto flex flex-wrap gap-2 text-xs">
-          <a :href="s.url" target="_blank" rel="noopener" class="hud-button">Open the source ↗</a>
-          <a v-if="s.mapUrl !== s.url" :href="s.mapUrl" target="_blank" rel="noopener" class="hud-button">World map ↗</a>
+        <div class="mt-auto flex flex-wrap items-center gap-1.5">
+          <a :href="s.url" target="_blank" rel="noopener" class="hud-button !px-2 !py-0.5 !text-[11px]">Source ↗</a>
+          <a
+            v-if="s.mapUrl !== s.url"
+            :href="s.mapUrl"
+            target="_blank"
+            rel="noopener"
+            class="hud-button !border-[var(--good)] !bg-[#4cc38a1f] !px-2 !py-0.5 !text-[11px] hover:!bg-[#4cc38a40]"
+          >World map ↗</a>
+          <span class="ml-auto rounded-full border border-[#b18cf5] bg-[#b18cf51f] px-2 py-0.5 text-[11px] text-[#cbb2fa]">{{ s.topic }}</span>
         </div>
       </li>
     </ul>
