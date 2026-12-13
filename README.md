@@ -1,10 +1,14 @@
 # Elite Mortality Watch
 
 Investigation dashboard on how the business, political and media elites of
-Ukraine, Romania, Bulgaria, Poland, Russia, Turkey, Belarus, Serbia, Slovakia,
-Hungary (a control), Norway, Sweden, Finland, Estonia, Latvia and Lithuania died, and whether some
-death types (suicide, homicide, accidents, ...) are abnormally frequent
-compared with the other countries' elites, and since when. Data comes from
+34 countries died, and whether some death types (suicide, homicide,
+accidents, ...) are abnormally frequent compared with the elites of the other
+countries loaded, and since when. Europe: Ukraine, Romania, Bulgaria, Poland,
+Russia, Turkey, Belarus, Serbia, Slovakia, Hungary (a control), Norway,
+Sweden, Finland, Estonia, Latvia and Lithuania. Latin America: every country
+but Brazil and Mexico (Argentina, Bolivia, Chile, Colombia, Costa Rica, Cuba,
+Dominican Republic, Ecuador, El Salvador, Guatemala, Haiti, Honduras,
+Nicaragua, Panama, Paraguay, Peru, Uruguay, Venezuela). Data comes from
 Wikidata via SPARQL. Method and sources: `docs/surveillance-method.md`.
 
 ## Stack
@@ -29,15 +33,27 @@ site is read-only.
 
 ## Data commands
 
-The dashboard reads `public/data/elites.json` at runtime, so new data shows
-on a reload, with no rebuild. Every Wikidata query result is cached in
+The dashboard reads the dataset at runtime, so new data shows on a reload,
+with no rebuild. It is split so the page only downloads what it shows:
+
+- `public/data/index.json`: the countries (name, region, number of people,
+  file), the causes of death and the former-state counts; small.
+- `public/data/countries/<QID>.json`: the people of one country. A person
+  with two citizenships in scope is in both files.
+
+The page loads Ukraine, Russia, Belarus and Poland by default; the
+"Countries compared" panel (or a grey country on the map) loads others. Each
+ratio compares a country with the **other loaded countries**, so the choice
+of countries changes the ratios. A dataset in the old single-file format
+(`public/data/elites.json`) is still read when no index exists; the next
+build removes it. `DATA_DIR` writes the dataset to another folder. Every Wikidata query result is cached in
 `data/raw/` under a hash of the query: a command only downloads what is
 missing. Set `WIKIDATA_CONTACT` (an email or URL) so Wikidata can identify
 the tool. A full download from scratch takes about 30 minutes.
 
 | Command | What it does |
 |---|---|
-| `npm run add-country -- Q20` | **addCountry**: if the country is not in the system yet, look up its English name and ISO 3166 numeric code (P299) on Wikidata and add it to `src/domain/countries.json`. Refuses an item with no ISO code (not a country). Downloads nothing. |
+| `npm run add-country -- Q20 Europe` | **addCountry**: if the country is not in the system yet, look up its English name and ISO 3166 numeric code (P299) on Wikidata and add it to `src/domain/countries.json`, with the region given after the QID (it groups the country picker; `Other` when left out). Refuses an item with no ISO code (not a country). Downloads nothing. |
 | `npm run fetch-country -- Q20` | **fetchCountry**: add the country first if needed (as `add-country`), then download its people and rebuild the dataset. Other countries come from the cache. |
 | `npm run refresh-country -- Q20` | **refreshCountryData**: drop that country's cached queries and download them again (new deaths, corrected causes on Wikidata), then rebuild. |
 | `npm run refresh-countries` | **refreshCountries**: drop the whole cache (all countries, former states, causes of death) and download everything again. |
@@ -68,17 +84,44 @@ Notes:
 
 ## Sharing a view
 
-The dashboard opens on Ukraine · homicide. Its settings live in the address,
+The dashboard opens on Ukraine · homicide, ages at death 18–70 (people whose
+age is unknown are always kept). Its settings live in the address,
 so any view can be shared: the **Share** button copies the link.
 
 ```
-?country=Q212&type=homicide&activity=all&among=recorded&from=1990&to=2026
+?country=Q212&type=homicide&activity=all&among=recorded&from=1990&to=2026&age=18-70
 ```
 
 `country` is a QID from `src/domain/countries.json`; `type` a death type with
 dashes (`war-execution`, `transport-accident`); `activity` `all`, `business`,
 `politics` or `journalism`; `among` `recorded` (deaths with a recorded cause)
-or `all`; `from` and `to` years of death. Unknown values are ignored.
+or `all`; `from` and `to` years of death; `age` an age-at-death range
+(`18-70`) or `all`. Unknown values are ignored.
+
+## Missing on Wikidata
+
+The dashboard's case list (the people of the country and death type in
+focus) reads their gender and ethnic group from Wikidata. Every person row,
+there and in the Investigator's case files, ends with five small letters,
+lit in red when Wikidata lacks the field: **C** cause of death (P509),
+**M** manner of death (P1196), **G** sex or gender (P21), **E** ethnic group
+(P172), **B** date of birth (P569). A dot means not checked yet.
+
+The same request reads each person's cause and manner of death on Wikidata
+now. When they differ from the snapshot, the row says so: **Case resolved on
+Wikidata** (nothing in the snapshot, a cause or manner now), **New evidence
+on Wikidata** (one added or replaced), **Evidence withdrawn on Wikidata**
+(removed). The Investigator's case files show an **Updated** tag. New causes
+are classified with the same rules as the download (`queries/cause-info.rq`).
+
+The **Case updates** panel, under the case list, asks Wikidata once per
+loaded country which deceased citizens were edited since the snapshot and
+now carry a cause or manner, then compares them, with everyone already read.
+Ratios and charts stay on the snapshot until the next download. Not covered:
+a cause removed from someone not listed yet, and citizens of former states
+(counted by place of death) until they appear in a list.
+
+On the map, Shift+click removes a loaded country from the comparison.
 
 ## Investigator
 
@@ -86,8 +129,12 @@ The **Investigator** view (`?view=investigator`) helps fill the gaps that
 limit the statistics: about 9 in 10 deaths have no recorded cause.
 
 1. **Focus** on a missing piece of information (cause of death, manner of
-   death, or both) and a nationality; a bar per country shows where the gaps are.
+   death, both, sex or gender, ethnic group, date of birth), a nationality, an activity and an age at death (18–70 by
+   default, unknown ages kept); a bar per country shows where the gaps are.
 2. **Case files**: the people with that gap, most recent deaths first.
+   Gender (P21) and ethnic group (P172) are not in the dataset: they are
+   read from the Wikidata Query Service for the people in focus, 1,000 at a
+   time ("Check 1,000 more"), and the counts only cover people checked.
 3. **Sources**: for the selected person, the Wikipedia biographies in English
    and in the languages of their countries (link, lead section, categories,
    with death-related categories highlighted), plus Google and Google News
@@ -101,7 +148,9 @@ limit the statistics: about 9 in 10 deaths have no recorded cause.
    hits across the list. Logged-in users can save their keywords to their
    Meta page `User:<name>/edw`, and get them back on their next visit.
 5. **Edit Wikidata**: the form first shows what the item already says
-   (cause and manner of death). Logged-in users then add a missing value in
+   (cause and manner of death, sex or gender, ethnic group, date of birth).
+   A date of birth is typed as a year, a month or a day (YYYY, YYYY-MM,
+   YYYY-MM-DD) and saved at that precision. Logged-in users then add a missing value in
    four steps: which property, the value (frequent values as quick picks, or
    a Wikidata search), a reference URL (the links cited in the biographies are
    offered, likely obituaries first, since Wikipedia itself is not accepted as

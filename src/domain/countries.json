@@ -2,81 +2,205 @@
   {
     "qid": "Q212",
     "name": "Ukraine",
-    "iso": "804"
+    "iso": "804",
+    "region": "Europe"
   },
   {
     "qid": "Q218",
     "name": "Romania",
-    "iso": "642"
+    "iso": "642",
+    "region": "Europe"
   },
   {
     "qid": "Q219",
     "name": "Bulgaria",
-    "iso": "100"
+    "iso": "100",
+    "region": "Europe"
   },
   {
     "qid": "Q36",
     "name": "Poland",
-    "iso": "616"
+    "iso": "616",
+    "region": "Europe"
   },
   {
     "qid": "Q159",
     "name": "Russia",
-    "iso": "643"
+    "iso": "643",
+    "region": "Europe"
   },
   {
     "qid": "Q43",
     "name": "Turkey",
-    "iso": "792"
+    "iso": "792",
+    "region": "Europe"
   },
   {
     "qid": "Q184",
     "name": "Belarus",
-    "iso": "112"
+    "iso": "112",
+    "region": "Europe"
   },
   {
     "qid": "Q403",
     "name": "Serbia",
-    "iso": "688"
+    "iso": "688",
+    "region": "Europe"
   },
   {
     "qid": "Q214",
     "name": "Slovakia",
-    "iso": "703"
+    "iso": "703",
+    "region": "Europe"
   },
   {
     "qid": "Q28",
     "name": "Hungary",
-    "iso": "348"
+    "iso": "348",
+    "region": "Europe"
   },
   {
     "qid": "Q20",
     "name": "Norway",
-    "iso": "578"
+    "iso": "578",
+    "region": "Europe"
   },
   {
     "qid": "Q34",
     "name": "Sweden",
-    "iso": "752"
+    "iso": "752",
+    "region": "Europe"
   },
   {
     "qid": "Q33",
     "name": "Finland",
-    "iso": "246"
+    "iso": "246",
+    "region": "Europe"
   },
   {
     "qid": "Q191",
     "name": "Estonia",
-    "iso": "233"
+    "iso": "233",
+    "region": "Europe"
   },
   {
     "qid": "Q211",
     "name": "Latvia",
-    "iso": "428"
+    "iso": "428",
+    "region": "Europe"
   },
   {
     "qid": "Q37",
     "name": "Lithuania",
-    "iso": "440"
+    "iso": "440",
+    "region": "Europe"
+  },
+  {
+    "qid": "Q414",
+    "name": "Argentina",
+    "iso": "032",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q750",
+    "name": "Bolivia",
+    "iso": "068",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q298",
+    "name": "Chile",
+    "iso": "152",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q739",
+    "name": "Colombia",
+    "iso": "170",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q800",
+    "name": "Costa Rica",
+    "iso": "188",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q241",
+    "name": "Cuba",
+    "iso": "192",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q786",
+    "name": "Dominican Republic",
+    "iso": "214",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q736",
+    "name": "Ecuador",
+    "iso": "218",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q792",
+    "name": "El Salvador",
+    "iso": "222",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q774",
+    "name": "Guatemala",
+    "iso": "320",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q790",
+    "name": "Haiti",
+    "iso": "332",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q783",
+    "name": "Honduras",
+    "iso": "340",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q811",
+    "name": "Nicaragua",
+    "iso": "558",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q804",
+    "name": "Panama",
+    "iso": "591",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q733",
+    "name": "Paraguay",
+    "iso": "600",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q419",
+    "name": "Peru",
+    "iso": "604",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q77",
+    "name": "Uruguay",
+    "iso": "858",
+    "region": "Latin America"
+  },
+  {
+    "qid": "Q717",
+    "name": "Venezuela",
+    "iso": "862",
+    "region": "Latin America"
   }
 ]

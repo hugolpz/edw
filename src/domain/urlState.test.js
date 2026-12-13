@@ -64,3 +64,39 @@ describe('writeUrlState', () => {
     expect(readUrlState(`?${writeUrlState(state, '')}`, scope)).toEqual(state)
   })
 })
+
+describe('age range in the URL', () => {
+  const ages = { ...scope, ageMin: 0, ageMax: 120 }
+
+  it('reads age=18-70, and age=all as the full range', () => {
+    expect(readUrlState('?age=18-70', ages)).toEqual({ ageMin: 18, ageMax: 70 })
+    expect(readUrlState('?age=all', ages)).toEqual({ ageMin: 0, ageMax: 120 })
+    expect(readUrlState('?age=70-18', ages)).toEqual({ ageMin: 18, ageMax: 70 })
+  })
+
+  it('ignores malformed ranges and clamps to the bounds', () => {
+    expect(readUrlState('?age=old', ages)).toEqual({})
+    expect(readUrlState('?age=18-', ages)).toEqual({})
+    expect(readUrlState('?age=10-200', ages)).toEqual({ ageMin: 10, ageMax: 120 })
+  })
+
+  it('writes the range, or all for the full range', () => {
+    const base = { country: 'Q212', type: 'homicide', activity: 'all', knownOnly: true, from: 1900, to: 2026 }
+    expect(writeUrlState({ ...base, ageMin: 18, ageMax: 70 }, '', ages).get('age')).toBe('18-70')
+    expect(writeUrlState({ ...base, ageMin: 0, ageMax: 120 }, '', ages).get('age')).toBe('all')
+  })
+})
+
+describe('loaded countries in the URL', () => {
+  it('reads a comma-separated list of known countries, in the given order, once each', () => {
+    expect(readUrlState('?countries=Q159,q212,Q159,Q1', scope)).toEqual({ loaded: ['Q159', 'Q212'] })
+    expect(readUrlState('?countries=Q1', scope)).toEqual({})
+    expect(readUrlState('?countries=', scope)).toEqual({})
+  })
+
+  it('writes the list when there is one', () => {
+    const base = { country: 'Q212', type: 'homicide', activity: 'all', knownOnly: true, from: 1900, to: 2026 }
+    expect(writeUrlState({ ...base, loaded: ['Q212', 'Q159'] }, '').get('countries')).toBe('Q212,Q159')
+    expect(writeUrlState(base, '').has('countries')).toBe(false)
+  })
+})

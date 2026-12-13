@@ -5,7 +5,7 @@ const auth = useAuthStore()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
+  <div id="login-status" class="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
     <span v-if="auth.status === 'checking'" class="text-[var(--ink-2)]">Checking login…</span>
     <span v-else-if="auth.status === 'off'" class="text-[var(--ink-2)]" title="No Wikimedia login is configured on this server">Read-only</span>
     <template v-else-if="auth.status === 'in'">

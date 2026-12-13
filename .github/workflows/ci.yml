@@ -62,8 +62,11 @@ jobs:
           # here-strings, not pipes: with `pipefail`, `grep -q` closing a pipe early can fail a good run
           grep -q '<div id="app">' <<<"$page"
           # No dataset in CI: the data path must answer 404, not the home page.
-          code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/data/elites.json)"
-          [ "$code" = "404" ] || { echo "GET /data/elites.json answered $code, expected 404"; exit 1; }
+          code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/data/index.json)"
+          [ "$code" = "404" ] || { echo "GET /data/index.json answered $code, expected 404"; exit 1; }
+          # Text files are sent gzipped to browsers that accept it.
+          encoding="$(curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' http://localhost:8080/ | tr -d '\r' | grep -i '^content-encoding:' || true)"
+          grep -qi 'gzip' <<<"$encoding" || { echo "home page not gzipped"; exit 1; }
           # Without OAuth settings the site is read-only: login reported off, edit relay absent.
           config="$(curl -fsS http://localhost:8080/auth/config)"
           grep -q '"enabled":false' <<<"$config"

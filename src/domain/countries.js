@@ -50,6 +50,13 @@ export const PREDECESSORS = [
 /** Predecessor QID to name. */
 export const PREDECESSOR_NAMES = Object.fromEntries(PREDECESSORS.map((p) => [p.qid, p.name]))
 
+/**
+ * Countries loaded when the link names none: Ukraine and its neighbours, a
+ * light start (the full dataset is too heavy to load at once). Others are
+ * loaded on demand from the country picker.
+ */
+export const DEFAULT_LOADED = ['Q212', 'Q159', 'Q184', 'Q36'] // Ukraine, Russia, Belarus, Poland
+
 /** QID to name. */
 export const COUNTRIES = Object.fromEntries(COUNTRY_LIST.map((c) => [c.qid, c.name]))
 

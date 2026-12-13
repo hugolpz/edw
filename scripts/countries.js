@@ -1,5 +1,5 @@
 // Data commands for countries. Run through npm (see README):
-//   npm run add-country -- Q20        add a country to countries.json
+//   npm run add-country -- Q20 Europe add a country to countries.json (region optional, groups the picker)
 //   npm run fetch-country -- Q20      add it if needed, download what is missing
 //   npm run refresh-country -- Q20    download that country's people again
 //   npm run refresh-countries         download everything again
@@ -8,7 +8,7 @@ import { normalizeQid, parseCountryLookup, withCountry, lookupQuery } from './li
 import { readCountries, writeCountries, runWithRetry, buildDataset, dropCountryCache, dropAllCache } from './lib/pipeline.js'
 
 /** Add a country from Wikidata if it is not in countries.json yet. */
-async function addCountry(input) {
+async function addCountry(input, region = 'Other') {
   const qid = normalizeQid(input)
   const list = await readCountries()
   const known = list.find((c) => c.qid === qid)
@@ -16,7 +16,7 @@ async function addCountry(input) {
     console.log(`${known.name} (${qid}) is already in the system.`)
     return known
   }
-  const entry = parseCountryLookup(await runWithRetry(lookupQuery(qid), `lookup ${qid}`), qid)
+  const entry = { ...parseCountryLookup(await runWithRetry(lookupQuery(qid), `lookup ${qid}`), qid), region }
   await writeCountries(withCountry(list, entry))
   console.log(`Added ${entry.name} (${qid}, ISO ${entry.iso}) to src/domain/countries.json.`)
   return entry
@@ -31,8 +31,8 @@ async function refreshCountry(input) {
 
 const COMMANDS = {
   add: addCountry,
-  fetch: async (input) => {
-    await addCountry(input)
+  fetch: async (input, region) => {
+    await addCountry(input, region)
     await buildDataset()
   },
   refresh: refreshCountry,
@@ -44,14 +44,14 @@ const COMMANDS = {
   build: buildDataset,
 }
 
-const [command, argument] = process.argv.slice(2)
+const [command, argument, region] = process.argv.slice(2)
 const run = COMMANDS[command]
 if (!run || (['add', 'fetch', 'refresh'].includes(command) && !argument)) {
-  console.error('Usage: node scripts/countries.js add|fetch|refresh <QID>  or  refresh-all|build')
+  console.error('Usage: node scripts/countries.js add|fetch <QID> [region]  or  refresh <QID>  or  refresh-all|build')
   process.exit(1)
 }
 try {
-  await run(argument)
+  await run(argument, region)
 } catch (error) {
   console.error(`Error: ${error.message}`)
   process.exit(1)

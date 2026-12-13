@@ -67,3 +67,11 @@ describe('sourceCandidates', () => {
     expect(sourceCandidates(urls).slice(0, 3)).toEqual(['https://b.com/2020/obituary-ivan', 'https://c.ru/news/umer-ivan', 'https://d.pl/zmarl-jan'])
   })
 })
+
+describe('wikiLanguages for Latin America', () => {
+  it('uses Spanish, and French for Haiti', () => {
+    expect(wikiLanguages(['Q414'])).toEqual(['en', 'es'])
+    expect(wikiLanguages(['Q790'])).toEqual(['en', 'fr'])
+    expect(wikiLanguages(['Q298', 'Q419'])).toEqual(['en', 'es'])
+  })
+})

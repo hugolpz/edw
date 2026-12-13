@@ -1,5 +1,5 @@
 import { META, WIKIDATA, csrfToken, readApi, relay, WikiError } from '../../auth/wikiApi.js'
-import { buildItemClaim, buildReference, editSummary, hasValue } from './claims.js'
+import { buildItemClaim, buildTimeClaim, buildReference, editSummary, hasValue, isDateProperty } from './claims.js'
 import { formatKeywordPage, keywordPageTitle, parseKeywords } from './keywordPage.js'
 
 /** Labels, statements and latest revision id of an item (anonymous read). */
@@ -28,7 +28,7 @@ export async function searchItems(text, { signal } = {}) {
 }
 
 /**
- * Add `property` = `value` to `qid`, then a reference URL if one is given.
+ * Add `property` = `value` (an item id, or a date from parseDate) to `qid`, then a reference URL if one is given.
  * Re-reads the item first: if somebody added a value meanwhile, nothing is
  * written and { existing: true } is returned.
  */
@@ -36,7 +36,8 @@ export async function addStatement({ qid, property, value, referenceUrl, token, 
   const entity = await fetchEntity(qid, { props: 'info|claims' })
   if (hasValue(entity, property)) return { existing: true }
   const csrf = await csrfToken(WIKIDATA, token)
-  const created = await relay(WIKIDATA, buildItemClaim({ qid, property, value, baserevid: entity.lastrevid, summary: editSummary(property), token: csrf }), token)
+  const build = isDateProperty(property) ? buildTimeClaim : buildItemClaim
+  const created = await relay(WIKIDATA, build({ qid, property, value, baserevid: entity.lastrevid, summary: editSummary(property), token: csrf }), token)
   const statement = created.claim?.id
   let revid = created.pageinfo?.lastrevid ?? null
   if (referenceUrl && statement) {

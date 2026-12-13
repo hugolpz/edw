@@ -1,19 +1,20 @@
 <script setup>
-import { COUNTRY_LIST, PREDECESSORS } from '../domain/countries.js'
+import { computed } from 'vue'
+import { PREDECESSORS } from '../domain/countries.js'
 import { ANALYZED_TYPES, useDashboardStore } from '../stores/dashboard.js'
 
 defineProps({ fetchedAt: { type: String, required: true } })
 const store = useDashboardStore()
 const fmt = (n) => n.toLocaleString('en')
-const others = COUNTRY_LIST.length - 1
-const cells = COUNTRY_LIST.length * ANALYZED_TYPES.length
+const others = computed(() => store.loaded.length - 1)
+const cells = computed(() => store.loaded.length * ANALYZED_TYPES.length)
 </script>
 
 <template>
-  <section class="hud-panel border-[#d28e05]/40" aria-labelledby="caveats-title">
+  <section id="data-caveats" class="hud-panel border-[#d28e05]/40" aria-labelledby="caveats-title">
     <h2 id="caveats-title" class="hud-title mb-2">Method and limits</h2>
     <ul class="grid gap-2 text-sm leading-relaxed text-[var(--ink-2)] md:grid-cols-2">
-      <li><strong class="text-[var(--ink)]">Comparison:</strong> each country's elites against the elites of the {{ others }} others, standardized by age band at death. Ratio = observed ÷ expected deaths of a type (standardized proportional mortality). 95% intervals are exact Poisson (Byar).</li>
+      <li><strong class="text-[var(--ink)]">Comparison:</strong> each country's elites against the elites of the {{ others }} other loaded countries (add or remove countries above: the ratios change), standardized by age band at death. Ratio = observed ÷ expected deaths of a type (standardized proportional mortality). 95% intervals are exact Poisson (Byar).</li>
       <li><strong class="text-[var(--ink)]">Signals:</strong> one-sided Poisson tests, corrected with Benjamini–Hochberg across the {{ cells }} cells. Cells expecting fewer than 5 deaths are not tested.</li>
       <li><strong class="text-[var(--ink)]">Onset:</strong> 5-year bins, CUSUM of standardized excess (k = 0.5, alarm above 4); the onset is where the run of excess began.</li>
       <li><strong class="text-[var(--ink)]">Reporting bias:</strong> Wikidata records violent deaths far more often than illness. Switch "count shares among" to all deaths for a lower bound.</li>

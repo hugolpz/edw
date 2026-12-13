@@ -8,7 +8,7 @@ Does a population of elites (for example Russian businesspeople) show an
 abnormally high share of a death type (suicide, accident, homicide, ...)
 compared with:
 
-1. elites of the other countries in scope,
+1. elites of the other countries in scope (on the dashboard: the other countries loaded),
 2. their own co-citizens (general public),
 3. the EU-27 general public,
 

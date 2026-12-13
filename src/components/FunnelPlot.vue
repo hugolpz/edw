@@ -52,7 +52,7 @@ function hover(event, p) {
 </script>
 
 <template>
-  <section class="hud-panel" aria-labelledby="funnel-title">
+  <section id="funnel-plot" class="hud-panel" aria-labelledby="funnel-title">
     <h2 id="funnel-title" class="hud-title mb-1">Funnel · {{ focus.type }}</h2>
     <p class="mb-2 text-xs text-[var(--ink-2)]">
       Small populations swing by chance. Inside the funnel is noise; a country above the outer line (99.8%) is a signal.

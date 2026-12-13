@@ -8,8 +8,8 @@ import AccountBar from '../auth/AccountBar.vue'
 </script>
 
 <template>
-  <div class="space-y-4">
-    <section class="hud-panel">
+  <div id="investigator" class="space-y-4">
+    <section id="investigator-intro" class="hud-panel">
       <p class="hud-label">Investigator · computer-assisted</p>
       <p class="mt-1 max-w-3xl text-[var(--ink-2)]">
         About 9 in 10 deaths in this data have no recorded cause, which limits every statistic on the dashboard. Pick a gap, read the biographies, scan them for telling words, then add what a reliable source says to Wikidata, with that source as reference.

@@ -8,7 +8,7 @@ Elite deaths come from Wikidata via SPARQL. General-public baselines come from o
 Full method and sources: `docs/surveillance-method.md`.
 
 ## Scope
-- **Nations (P27 country of citizenship):** Ukraine Q212, Romania Q218, Bulgaria Q219, Poland Q36, Russia Q159, Turkey Q43, Belarus Q184, Serbia Q403, Slovakia Q214, Hungary Q28 (control: "illiberal democracy" without a known killing pattern), Norway Q20, Sweden Q34, Finland Q33, Estonia Q191, Latvia Q211, Lithuania Q37 (stable democracies, mostly a neutral reference). All verified on Wikidata. The list lives only in `src/domain/countries.json` (`npm run add-country -- Q…`); adding a country must not refetch the others (see README, "Data commands").
+- **Nations (P27 country of citizenship):** Ukraine Q212, Romania Q218, Bulgaria Q219, Poland Q36, Russia Q159, Turkey Q43, Belarus Q184, Serbia Q403, Slovakia Q214, Hungary Q28 (control: "illiberal democracy" without a known killing pattern), Norway Q20, Sweden Q34, Finland Q33, Estonia Q191, Latvia Q211, Lithuania Q37 (stable democracies, mostly a neutral reference). Latin America (added December 2026, every country but Brazil and Mexico): Argentina Q414, Bolivia Q750, Chile Q298, Colombia Q739, Costa Rica Q800, Cuba Q241, Dominican Republic Q786, Ecuador Q736, El Salvador Q792, Guatemala Q774, Haiti Q790, Honduras Q783, Nicaragua Q811, Panama Q804, Paraguay Q733, Peru Q419, Uruguay Q77, Venezuela Q717. Latin American former states are not handled. The app loads a few countries by default and the others on demand; ratios compare with the other loaded countries. All verified on Wikidata. The list lives only in `src/domain/countries.json` (`npm run add-country -- Q…`); adding a country must not refetch the others (see README, "Data commands").
 - **Former states:** citizens of 29 former states (Soviet Union and its republics, Russian Empire, Yugoslavia variants, Czechoslovakia, Austria-Hungary, Ottoman Empire, communist-era and interwar states, ...) are assigned to today's country of their **place of death** (P20 → P17): the death is the event under study. Decided by the user in December 2026 (replacing birthplace). People who died outside the countries in scope, or without a place of death, are left out and counted on the dashboard. Direct citizens of a country in scope keep their citizenship, wherever they died.
 - **Activity (P106 occupation):** business, politics, journalism, other. Occupation QIDs per group live in `src/domain/classify.js`.
 - **Death types, aligned with ICD-10** so elites can be compared with official statistics: disease (A00–R99), transport accident (V01–V99), other accident (W00–X59), suicide (X60–X84), homicide (X85–Y09), undetermined intent (Y10–Y34), war and legal intervention (Y35–Y36), unknown. Map cause of death (P509, using its ICD-10 code P494 when present) and manner of death (P1196). Unknown goes to "unknown", not dropped.
@@ -18,7 +18,7 @@ Full method and sources: `docs/surveillance-method.md`.
 Person with an occupation in the activity groups. Net worth (P2218) above a configurable threshold is an optional filter: in December 2026 only 2 deceased people in scope had a net-worth value.
 
 ## Comparisons
-1. **Elites vs elites of the other countries:** mortality odds ratio from a logistic regression of "death is type k" on country, activity, age group, sex and period. The most robust comparison: both sides come from the same source.
+1. **Elites vs elites of the other loaded countries:** mortality odds ratio from a logistic regression of "death is type k" on country, activity, age group, sex and period. The most robust comparison: both sides come from the same source.
 2. **Elites vs co-citizens:** standardized proportional mortality ratio (SPMR), with the country's general public as reference.
 3. **Elites vs EU-27 general public:** SPMR with the EU-27 reference.
 
@@ -38,7 +38,7 @@ We only have deaths, not the elites at risk, so we compare shares of deaths, nev
 
 ## Data flow
 1. `queries/*.rq`: SPARQL files, one per question.
-2. `src/fetch/`, `scripts/lib/pipeline.js` and the data commands in `scripts/countries.js`: run the SPARQL against https://query.wikidata.org/sparql with `Accept: application/sparql-results+json` and a descriptive User-Agent (contact from the `WIKIDATA_CONTACT` environment variable, never hard-coded). Cache results in `data/raw/`; the dataset goes to `public/data/elites.json`, loaded by the app at runtime.
+2. `src/fetch/`, `scripts/lib/pipeline.js` and the data commands in `scripts/countries.js`: run the SPARQL against https://query.wikidata.org/sparql with `Accept: application/sparql-results+json` and a descriptive User-Agent (contact from the `WIKIDATA_CONTACT` environment variable, never hard-coded). Cache results in `data/raw/`; the dataset goes to `public/data/index.json` plus one file per country, `public/data/countries/<QID>.json` (`src/domain/datasetFiles.js`), and the app loads only the countries shown.
 3. `src/domain/`: pure functions for age, classification, standardization, tests and aggregation. Test each one.
 4. `src/` Vue app: filters by nation, activity, death type and period. Show observed vs expected, SPMR and odds ratios with confidence intervals, a time series with flagged years, and a table of people.
 

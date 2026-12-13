@@ -13,7 +13,7 @@ function add() {
 </script>
 
 <template>
-  <section class="hud-panel space-y-3" aria-label="Keywords">
+  <section id="investigator-keywords" class="hud-panel space-y-3" aria-label="Keywords">
     <h2 class="hud-title">02 · Keywords</h2>
     <p class="text-sm text-[var(--ink-2)]">
       Words scanned in the Wikipedia biographies; each hit is shown with up to 12 words before and after, within its sentence. A keyword matches the beginning of a word, so "suicid" also finds "suicide". Add words in other languages for local biographies.

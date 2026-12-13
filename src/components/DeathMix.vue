@@ -13,7 +13,7 @@ const pct = (n, d) => (d ? `${((100 * n) / d).toFixed(0)}%` : '–')
 </script>
 
 <template>
-  <section class="hud-panel" aria-labelledby="mix-title">
+  <section id="death-mix" class="hud-panel" aria-labelledby="mix-title">
     <h2 id="mix-title" class="hud-title mb-1">Death mix · recorded causes</h2>
     <p class="mb-2 text-xs text-[var(--ink-2)]">Share of each death type among deaths with a recorded cause. Countries are sorted by the share of suicide, homicide and war &amp; execution together. The right column shows how many causes are missing.</p>
     <ul class="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--ink-2)]">

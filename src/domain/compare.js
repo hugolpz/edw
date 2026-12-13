@@ -26,6 +26,25 @@ export function inYears(record, from, to) {
   return year !== null && year >= from && year <= to
 }
 
+/** Bounds of the age filter: a range from AGE_MIN to AGE_MAX means "all ages". */
+export const AGE_MIN = 0
+export const AGE_MAX = 120
+
+/** An age range typed by a user, kept within AGE_MIN–AGE_MAX, lowest first; an empty box means its bound. */
+export function clampAges(min, max) {
+  const clamp = (a, fallback) => (Number.isFinite(a) ? Math.max(AGE_MIN, Math.min(AGE_MAX, a)) : fallback)
+  return [clamp(min, AGE_MIN), clamp(max, AGE_MAX)].sort((a, b) => a - b)
+}
+
+/**
+ * Is the age at death within [min, max]? People whose age is unknown (no
+ * birth or death date precise enough) are always kept.
+ */
+export function inAges(record, min, max) {
+  if (record.age === null || record.age === undefined) return true
+  return record.age >= min && record.age <= max
+}
+
 function countBy(records, key) {
   const counts = new Map()
   for (const r of records) counts.set(key(r), (counts.get(key(r)) ?? 0) + 1)

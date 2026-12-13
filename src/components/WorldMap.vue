@@ -14,31 +14,45 @@ import { showTooltip, hideTooltip } from '../tooltip.js'
 const W = 960
 const H = 470
 const land = feature(world, world.objects.countries).features
-// Region view: centred on 60°E so Russia stays in one piece, framed on Europe to the Pacific.
+// Centred on 60°E so Russia stays in one piece. The region view frames the
+// loaded countries (Europe to the Pacific when nothing else is loaded).
 const REGION = { type: 'MultiPoint', coordinates: [[-15, 32], [175, 32], [-15, 72], [175, 72], [30, 28], [100, 78]] }
 const WORLD = { type: 'FeatureCollection', features: land }
-function shapesFor(view) {
-  const projection = geoEqualEarth().rotate([-60, 0]).fitExtent([[8, 8], [W - 8, H - 8]], view === 'world' ? WORLD : REGION)
+function shapesFor(view, loadedIds) {
+  const framed = land.filter((f) => loadedIds.includes(ISO_TO_QID[f.id]))
+  const frame = view === 'world' || !framed.length ? (view === 'world' ? WORLD : REGION) : { type: 'FeatureCollection', features: framed }
+  const projection = geoEqualEarth().rotate([-60, 0]).fitExtent([[8, 8], [W - 8, H - 8]], frame)
   const path = geoPath(projection)
   return land.map((f) => ({ id: f.id, qid: ISO_TO_QID[f.id], d: path(f) }))
 }
 const view = ref('region')
-const shapes = computed(() => shapesFor(view.value))
 
 const store = useDashboardStore()
-const { acrossCountries, focus } = storeToRefs(store)
+const { acrossCountries, focus, loaded } = storeToRefs(store)
+const shapes = computed(() => shapesFor(view.value, loaded.value))
 const cellOf = computed(() => Object.fromEntries(acrossCountries.value.map((c) => [c.country, c])))
+const isLoaded = (qid) => loaded.value.includes(qid)
+const NOT_LOADED = '#2a3038'
+
+/** Click: open a loaded country's file, or download and add one. Shift+click: remove a loaded country. */
+function pick(qid, event) {
+  if (isLoaded(qid) && event?.shiftKey) store.removeCountry(qid)
+  else if (isLoaded(qid)) store.setFocus(qid)
+  else store.addCountry(qid)
+}
 
 function hover(event, qid) {
+  if (!isLoaded(qid)) return showTooltip(event, COUNTRIES[qid], ['not loaded · click to add it to the comparison'])
   const c = cellOf.value[qid]
-  showTooltip(event, `${COUNTRIES[qid]} · ${focus.value.type}`, c.enough
+  showTooltip(event, `${COUNTRIES[qid]} · ${focus.value.type}`, (c.enough
     ? [`${ratioText(c.ratio)} the other elites`, `${c.observed} observed · ${c.expected.toFixed(1)} expected`, `adjusted p = ${c.q.toPrecision(2)}`]
-    : [`${c.observed} observed · too few expected deaths to test`])
+    : [`${c.observed} observed · too few expected deaths to test`]
+  ).concat(loaded.value.length > 1 ? ['shift+click to remove'] : []))
 }
 </script>
 
 <template>
-  <section class="hud-panel" aria-labelledby="map-title">
+  <section id="world-map" class="hud-panel" aria-labelledby="map-title">
     <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
       <h2 id="map-title" class="hud-title">Theatre · {{ focus.type }} vs other elites</h2>
       <div class="flex items-center gap-2 text-xs text-[var(--ink-2)]">
@@ -47,6 +61,7 @@ function hover(event, qid) {
         <span class="h-2 w-28 rounded" :style="{ background: `linear-gradient(90deg, ${LOW}, ${MID}, ${ALERT})` }"></span>
         <span>4×</span>
         <span class="ml-2 inline-block h-2 w-3 rounded bg-[#222]"></span><span>too few deaths</span>
+        <span class="ml-2 inline-block h-2 w-3 rounded" :style="{ background: NOT_LOADED }"></span><span>not loaded</span>
       </div>
     </div>
     <svg :viewBox="`0 0 ${W} ${H}`" class="w-full overflow-hidden" role="img" :aria-label="`World map of ${focus.type} ratios by country`">
@@ -54,7 +69,7 @@ function hover(event, qid) {
         v-for="s in shapes"
         :key="s.id"
         :d="s.d"
-        :fill="s.qid ? ratioColor(cellOf[s.qid]?.ratio) : '#151a20'"
+        :fill="!s.qid ? '#151a20' : isLoaded(s.qid) ? ratioColor(cellOf[s.qid]?.ratio) : NOT_LOADED"
         :stroke="s.qid === focus.country ? INK : s.qid ? '#191919' : '#232a33'"
         :stroke-width="s.qid === focus.country ? 2 : 0.6"
         :class="s.qid ? 'cursor-pointer' : ''"
@@ -62,10 +77,10 @@ function hover(event, qid) {
         @pointermove="s.qid && hover($event, s.qid)"
         @pointerleave="hideTooltip"
         @focus="s.qid && hover($event, s.qid)"
-        @click="s.qid && store.setFocus(s.qid)"
-        @keydown.enter="s.qid && store.setFocus(s.qid)"
+        @click="s.qid && pick(s.qid, $event)"
+        @keydown.enter="s.qid && pick(s.qid, $event)"
       />
     </svg>
-    <p class="mt-1 text-xs text-[var(--ink-2)]">Click a highlighted country to open its file. Outlined: current focus.</p>
+    <p class="mt-1 text-xs text-[var(--ink-2)]">Click a highlighted country to open its file, a grey one to add it; Shift+click removes a country. Outlined: current focus.</p>
   </section>
 </template>

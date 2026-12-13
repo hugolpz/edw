@@ -6,7 +6,7 @@ const auth = useAuthStore()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded border px-3 py-2 text-sm" :class="auth.status === 'in' ? 'border-[var(--good)]' : 'border-white/10'">
+  <div id="account-bar" class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded border px-3 py-2 text-sm" :class="auth.status === 'in' ? 'border-[var(--good)]' : 'border-white/10'">
     <template v-if="auth.status === 'in'">
       <span class="flex items-center gap-2">
         <span class="inline-block h-2.5 w-2.5 rounded-full bg-[var(--good)]" aria-hidden="true"></span>

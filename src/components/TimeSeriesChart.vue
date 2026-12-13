@@ -41,7 +41,7 @@ function hover(event, p) {
 </script>
 
 <template>
-  <section class="hud-panel" aria-labelledby="series-title">
+  <section id="time-series" class="hud-panel" aria-labelledby="series-title">
     <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
       <h2 id="series-title" class="hud-title">Surveillance · {{ COUNTRIES[focus.country] }} · {{ focus.type }}</h2>
       <p class="text-sm">

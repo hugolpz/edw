@@ -12,8 +12,10 @@ import ProfileForest from './components/ProfileForest.vue'
 import TimeSeriesChart from './components/TimeSeriesChart.vue'
 import DeathMix from './components/DeathMix.vue'
 import PeopleTable from './components/PeopleTable.vue'
+import CaseUpdates from './components/CaseUpdates.vue'
 import DataCaveats from './components/DataCaveats.vue'
 import ChartTooltip from './components/ChartTooltip.vue'
+import CountryPicker from './components/CountryPicker.vue'
 
 const store = useDashboardStore()
 
@@ -25,14 +27,14 @@ function show(name) {
   const url = new URL(location.href)
   if (name === 'dashboard') url.searchParams.delete('view')
   else url.searchParams.set('view', name)
-  history.replaceState(null, '', url)
+  history.replaceState(null, '', url.toString().replaceAll('%2C', ','))
 }
 </script>
 
 <template>
-  <main class="mx-auto max-w-[1400px] space-y-4 p-6">
+  <main id="main" class="mx-auto max-w-[1400px] space-y-4 p-6">
     <CockpitHeader />
-    <nav class="flex gap-2" aria-label="Views">
+    <nav id="view-tabs" class="flex gap-2" aria-label="Views">
       <button
         v-for="(label, name) in VIEWS"
         :key="name"
@@ -45,8 +47,9 @@ function show(name) {
         {{ label }}
       </button>
     </nav>
+    <CountryPicker />
     <InvestigatorView v-if="view === 'investigator'" />
-    <template v-else>
+    <div v-else id="dashboard" class="space-y-4">
     <BriefingPanel />
     <ControlBar />
     <div class="grid gap-4 xl:grid-cols-[3fr_2fr]">
@@ -60,8 +63,9 @@ function show(name) {
     </div>
     <DeathMix />
     <PeopleTable />
+    <CaseUpdates />
     <DataCaveats :fetched-at="store.fetchedAt" />
-    </template>
+    </div>
     <ChartTooltip />
   </main>
 </template>

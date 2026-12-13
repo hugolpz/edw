@@ -9,7 +9,7 @@ import AddStatementPanel from '../../wikiedits/components/AddStatementPanel.vue'
 
 const store = useInvestigatorStore()
 const person = computed(() => store.selected)
-// Start the form on the gap being investigated (cause, manner, or cause first when both are missing).
+// Start the form on the gap being investigated (its first property when it has two).
 const initialProperty = computed(() => MISSING[store.filters.missing].properties[0])
 const links = computed(() => (person.value ? searchLinks(person.value.name, deathYear(person.value)) : []))
 const MAX_HITS = 30
@@ -20,7 +20,7 @@ function saved(edit) {
 </script>
 
 <template>
-  <section class="hud-panel space-y-4" aria-label="Sources">
+  <section id="sources" class="hud-panel space-y-4" aria-label="Sources">
     <h2 class="hud-title">04 · Sources</h2>
     <p v-if="!person" class="text-[var(--ink-2)]">Pick a person in the case files to read their biographies.</p>
     <template v-else>

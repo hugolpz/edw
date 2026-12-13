@@ -5,6 +5,9 @@
 export const COUNTRY_WIKIS = {
   Q212: 'uk', Q218: 'ro', Q219: 'bg', Q36: 'pl', Q159: 'ru', Q43: 'tr', Q184: 'be', Q403: 'sr', Q214: 'sk',
   Q28: 'hu', Q20: 'no', Q34: 'sv', Q33: 'fi', Q191: 'et', Q211: 'lv', Q37: 'lt',
+  // Latin America: Spanish, except Haiti (French)
+  Q414: 'es', Q750: 'es', Q298: 'es', Q739: 'es', Q800: 'es', Q241: 'es', Q786: 'es', Q736: 'es', Q792: 'es',
+  Q774: 'es', Q790: 'fr', Q783: 'es', Q811: 'es', Q804: 'es', Q733: 'es', Q419: 'es', Q77: 'es', Q717: 'es',
 }
 
 export function wikiLanguages(countries) {

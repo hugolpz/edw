@@ -1,20 +1,19 @@
 <script setup>
 import { storeToRefs } from 'pinia'
 import { useDashboardStore } from '../stores/dashboard.js'
-import { COUNTRY_LIST } from '../domain/countries.js'
 import LoginButton from '../modules/auth/LoginButton.vue'
 
 const store = useDashboardStore()
-const { years, playing } = storeToRefs(store)
+const { years, playing, loaded } = storeToRefs(store)
 </script>
 
 <template>
-  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-4">
+  <header id="site-header" class="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-4">
     <div>
       <p class="hud-label">Investigation desk · case file EMW-01</p>
       <h1 class="mt-1 text-3xl font-semibold tracking-tight">Elite Mortality Watch</h1>
       <p class="mt-1 max-w-2xl text-[var(--ink-2)]">
-        How did the business, political and media elites of {{ COUNTRY_LIST.length }} countries die, and when did their deaths stop looking ordinary?
+        How did the business, political and media elites of {{ loaded.length }} countries (of {{ store.available.length }}) die, and when did their deaths stop looking ordinary?
       </p>
     </div>
     <div class="text-right">

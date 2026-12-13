@@ -6,6 +6,7 @@
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MAX_BODY_BYTES, installRelease, verifyRequest } from './deploy.mjs'
@@ -98,7 +99,20 @@ async function resolveIn(root, rel) {
   return (await isFile(file)) ? file : null
 }
 
-async function serveStatic(res, pathname) {
+// Text files are sent gzipped when the browser accepts it (country data files
+// shrink about 8×). Compressed copies are kept until the file changes.
+const COMPRESSIBLE = new Set(['.json', '.js', '.css', '.html', '.svg', '.txt'])
+const gzipCache = new Map() // path -> { mtimeMs, body }
+function gzipped(file, mtimeMs, raw) {
+  const hit = gzipCache.get(file)
+  if (hit?.mtimeMs === mtimeMs) return hit.body
+  const body = gzipSync(raw, { level: 6 })
+  if (gzipCache.size > 200) gzipCache.delete(gzipCache.keys().next().value)
+  gzipCache.set(file, { mtimeMs, body })
+  return body
+}
+
+async function serveStatic(req, res, pathname) {
   let decoded
   try {
     decoded = decodeURIComponent(pathname)
@@ -110,12 +124,25 @@ async function serveStatic(res, pathname) {
   const file = isData
     ? await resolveIn(DATA, rel.slice('data/'.length))
     : (await resolveIn(DIST, rel || 'index.html')) ?? (await resolveIn(DIST, 'index.html'))
-  if (!file) return json(res, 404, { error: isData ? 'no dataset yet: run npm run fetch-countries' : 'run npm run build first' })
-  const headers = { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' }
+  if (!file) return json(res, 404, { error: isData ? 'no such data file: run npm run fetch-countries' : 'run npm run build first' })
+  const { mtimeMs, mtime } = await stat(file)
+  const headers = { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream', 'Last-Modified': mtime.toUTCString(), Vary: 'Accept-Encoding' }
   if (isData) headers['Cache-Control'] = 'no-cache' // revalidate: data is refreshed in place
   else if (rel.startsWith('assets/')) headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+  else headers['Cache-Control'] = 'no-cache' // the page itself: always check for a new release
+  // Unchanged since the browser's copy (second precision, as in HTTP dates): no body.
+  const since = Date.parse(req.headers['if-modified-since'] ?? '')
+  if (since && Math.floor(mtimeMs / 1000) * 1000 <= since) {
+    res.writeHead(304, headers)
+    return res.end()
+  }
+  let body = await readFile(file)
+  if (COMPRESSIBLE.has(extname(file)) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
+    body = gzipped(file, mtimeMs, body)
+    headers['Content-Encoding'] = 'gzip'
+  }
   res.writeHead(200, headers)
-  res.end(await readFile(file))
+  res.end(req.method === 'HEAD' ? undefined : body)
 }
 
 createServer(async (req, res) => {
@@ -127,7 +154,7 @@ createServer(async (req, res) => {
     if (pathname === '/api/wiki') return auth.enabled ? await relay(req, res) : json(res, 404, { error: 'login_disabled' })
     if (pathname.startsWith('/api/')) return json(res, 404, { error: 'not_found' })
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'method_not_allowed' })
-    return await serveStatic(res, pathname)
+    return await serveStatic(req, res, pathname)
   } catch (e) {
     console.error(e)
     if (!res.headersSent) json(res, e.status ?? 500, { error: e.status === 413 ? 'too_large' : 'server_error' })

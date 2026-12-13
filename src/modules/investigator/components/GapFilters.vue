@@ -4,15 +4,22 @@ import { useInvestigatorStore } from '../store.js'
 import { MISSING } from '../domain/gaps.js'
 import { ACTIVITIES } from '../../../domain/classify.js'
 import { COUNTRIES } from '../../../domain/countries.js'
+import { DEFAULT_AGES, useDashboardStore } from '../../../stores/dashboard.js'
+import AgeRange from '../../../components/AgeRange.vue'
 
 const store = useInvestigatorStore()
+const dashboard = useDashboardStore()
 const fmt = (n) => n.toLocaleString('en')
 const rows = computed(() => [...store.summary].sort((a, b) => b.missing - a.missing))
 const max = computed(() => Math.max(1, ...store.summary.map((r) => r.missing)))
+function setAges(min, max) {
+  store.filters.ageMin = min
+  store.filters.ageMax = max
+}
 </script>
 
 <template>
-  <section class="hud-panel space-y-4" aria-label="Focus">
+  <section id="investigator-focus" class="hud-panel space-y-4" aria-label="Focus">
     <h2 class="hud-title">01 · Focus</h2>
     <fieldset class="space-y-1">
       <legend class="hud-label">Missing information</legend>
@@ -25,7 +32,7 @@ const max = computed(() => Math.max(1, ...store.summary.map((r) => r.missing)))
         <span class="hud-label">Nationality</span>
         <select v-model="store.filters.country" class="hud-control">
           <option value="all">All countries</option>
-          <option v-for="(name, id) in COUNTRIES" :key="id" :value="id">{{ name }}</option>
+          <option v-for="id in dashboard.loaded" :key="id" :value="id">{{ COUNTRIES[id] }}</option>
         </select>
       </label>
       <label class="flex flex-col gap-1">
@@ -35,6 +42,7 @@ const max = computed(() => Math.max(1, ...store.summary.map((r) => r.missing)))
           <option v-for="a in ACTIVITIES.filter((a) => a !== 'other')" :key="a" :value="a">{{ a }}</option>
         </select>
       </label>
+      <AgeRange :min="store.filters.ageMin" :max="store.filters.ageMax" :default-min="DEFAULT_AGES.ageMin" :default-max="DEFAULT_AGES.ageMax" @change="setAges" />
     </div>
     <table class="w-full text-sm">
       <caption class="hud-label pb-1 text-left">People without {{ MISSING[store.filters.missing].label }}, by nationality. Click to focus.</caption>

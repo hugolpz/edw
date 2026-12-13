@@ -1,6 +1,6 @@
 // Download pipeline: Wikidata queries, cache in data/raw/, dataset output.
 // Used by scripts/countries.js (the npm commands) and scripts/fetch-data.js.
-import { readFile, writeFile, mkdir, readdir, rm } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, readdir, rm, rename } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
@@ -9,14 +9,16 @@ import { PREDECESSORS } from '../../src/domain/countries.js'
 import { OCCUPATION_GROUPS } from '../../src/domain/classify.js'
 import { fillTemplate, valuesList, runQuery, groupPersons, mergePersons, parseCauses, causeIdsToFetch, groupByDeathPlace, splitYears } from '../../src/fetch/sparql.js'
 import { countryCacheFiles } from './admin.js'
+import { splitByCountry, datasetIndex, countryFile } from '../../src/domain/datasetFiles.js'
 
 // Wikimedia asks automated clients for a contact in the User-Agent.
 const contact = process.env.WIKIDATA_CONTACT ?? 'https://edw.toolforge.org'
 export const userAgent = `EliteMortalityWatch/0.2 (${contact})`
 const ROOT = new URL('../../', import.meta.url)
 export const COUNTRIES_FILE = new URL('src/domain/countries.json', ROOT)
-// DATA_OUT lets a server write straight into the deployed site (see README).
-export const OUTPUT = process.env.DATA_OUT ? pathToFileURL(resolve(process.env.DATA_OUT)) : new URL('public/data/elites.json', ROOT)
+// The dataset folder: index.json and countries/<QID>.json. DATA_DIR lets a
+// server write straight into the deployed site.
+export const OUTPUT_DIR = process.env.DATA_DIR ? pathToFileURL(`${resolve(process.env.DATA_DIR)}/`) : new URL('public/data/', ROOT)
 export const RAW = new URL('data/raw/', ROOT)
 const CAUSE_BATCH = 100
 const CAUSE_CACHE = new URL('causes.json', RAW)
@@ -151,7 +153,7 @@ async function fetchCauses(template, persons) {
 
 /**
  * Build the dataset for every country in countries.json: cached queries are
- * reused, missing ones are downloaded, then the result is written to OUTPUT.
+ * reused, missing ones are downloaded, then the result is written to OUTPUT_DIR.
  */
 export async function buildDataset() {
   await mkdir(RAW, { recursive: true })
@@ -161,10 +163,31 @@ export async function buildDataset() {
   const persons = mergePersons([direct, ...former.lists])
   const causes = await fetchCauses(await readQuery('cause-info.rq'), persons)
   const predecessors = { ...former.unassigned, failed: former.failed }
-  await mkdir(new URL('./', OUTPUT), { recursive: true })
-  await writeFile(OUTPUT, JSON.stringify({ fetchedAt: new Date().toISOString(), countries: countryList, persons, causes, predecessors }))
+  const perCountry = splitByCountry(persons, countryList.map((c) => c.qid))
+  await writeOutput(datasetIndex({ fetchedAt: new Date().toISOString(), countries: countryList, perCountry, causes, predecessors }), perCountry)
   console.log(`Former states: ${former.unassigned.abroad} died outside scope, ${former.unassigned.noDeathPlace} without place of death, ${former.failed.length} year ranges failed`)
-  console.log(`Saved ${persons.length} people to ${OUTPUT.pathname}`)
+  console.log(`Saved ${persons.length} people in ${countryList.length} country files to ${OUTPUT_DIR.pathname}`)
+}
+
+/** Write a file in place without ever exposing half of it: temporary file, then rename. */
+async function writeAtomic(url, text) {
+  const tmp = new URL(`${url.href}.tmp`)
+  await writeFile(tmp, text)
+  await rename(tmp, url)
+}
+
+/**
+ * Country files first, then the index that points to them, so the site never
+ * lists a country whose file is not there yet. The single-file dataset of
+ * earlier versions (elites.json) is removed.
+ */
+async function writeOutput(index, perCountry) {
+  await mkdir(new URL('countries/', OUTPUT_DIR), { recursive: true })
+  for (const [qid, people] of Object.entries(perCountry)) {
+    await writeAtomic(new URL(countryFile(qid), OUTPUT_DIR), JSON.stringify({ qid, persons: people }))
+  }
+  await writeAtomic(new URL('index.json', OUTPUT_DIR), JSON.stringify(index))
+  await rm(new URL('elites.json', OUTPUT_DIR), { force: true })
 }
 
 /** Delete the cached direct-citizenship queries of one country. */

@@ -21,7 +21,7 @@ function hover(event, c) {
 </script>
 
 <template>
-  <section class="hud-panel" aria-labelledby="forest-title">
+  <section id="profile-forest" class="hud-panel" aria-labelledby="forest-title">
     <h2 id="forest-title" class="hud-title mb-1">Profile · {{ COUNTRIES[focus.country] }}</h2>
     <p class="mb-2 text-xs text-[var(--ink-2)]">Ratio to the other elites with its 95% confidence interval. A bar that crosses 1× is not conclusive.</p>
     <svg :viewBox="`0 0 ${W} ${height()}`" class="w-full" role="img" :aria-label="`Death-type ratios for ${COUNTRIES[focus.country]}`">

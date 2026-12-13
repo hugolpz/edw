@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hasValue, buildItemClaim, buildReference, editSummary, itemValues, editPreview } from './claims.js'
+import { hasValue, buildItemClaim, buildTimeClaim, buildReference, editSummary, itemValues, timeValues, editPreview, parseDate, EDITABLE, isDateProperty } from './claims.js'
 
 const claim = (rank, id) => ({ rank, mainsnak: { snaktype: 'value', datavalue: { value: { id } } } })
 
@@ -80,5 +80,59 @@ describe('editPreview', () => {
     expect(editPreview({ name: 'Ivan Petrov', qid: 'Q42', property: 'P1196', value: { qid: 'Q10737', label: 'suicide' }, referenceUrl: '' })).toBe(
       'Ivan Petrov (Q42): manner of death = suicide (Q10737), without reference.',
     )
+  })
+})
+
+describe('more editable properties', () => {
+  it('covers gender, ethnic group and date of birth', () => {
+    expect(Object.keys(EDITABLE)).toEqual(['P509', 'P1196', 'P21', 'P172', 'P569'])
+    expect(isDateProperty('P569')).toBe(true)
+    expect(isDateProperty('P21')).toBe(false)
+    expect(buildItemClaim({ qid: 'Q1', property: 'P21', value: 'Q6581097' }).property).toBe('P21')
+    expect(() => buildItemClaim({ qid: 'Q1', property: 'P569', value: 'Q1' })).toThrow('date')
+  })
+})
+
+describe('parseDate', () => {
+  it('reads a day, a month or a year, as Wikidata times', () => {
+    expect(parseDate('1950-03-04')).toEqual({ time: '+1950-03-04T00:00:00Z', precision: 11, label: '1950-03-04' })
+    expect(parseDate(' 1950-03 ')).toEqual({ time: '+1950-03-00T00:00:00Z', precision: 10, label: '1950-03' })
+    expect(parseDate('1950')).toEqual({ time: '+1950-00-00T00:00:00Z', precision: 9, label: '1950' })
+  })
+  it('refuses impossible or future dates', () => {
+    expect(parseDate('1950-13-01')).toBe(null)
+    expect(parseDate('1950-02-30')).toBe(null)
+    expect(parseDate('March 1950')).toBe(null)
+    expect(parseDate('2999')).toBe(null)
+  })
+})
+
+describe('buildTimeClaim', () => {
+  it('adds a Gregorian date with its precision', () => {
+    const call = buildTimeClaim({ qid: 'Q42', property: 'P569', value: parseDate('1950-03'), baserevid: 7, summary: 's', token: 't' })
+    expect(call).toMatchObject({ action: 'wbcreateclaim', entity: 'Q42', property: 'P569', snaktype: 'value', baserevid: '7' })
+    expect(JSON.parse(call.value)).toEqual({ time: '+1950-03-00T00:00:00Z', timezone: 0, before: 0, after: 0, precision: 10, calendarmodel: 'http://www.wikidata.org/entity/Q1985727' })
+  })
+  it('only for date properties', () => expect(() => buildTimeClaim({ qid: 'Q42', property: 'P21', value: parseDate('1950') })).toThrow('date'))
+})
+
+describe('timeValues', () => {
+  it('shows dates at their precision', () => {
+    const entity = { claims: { P569: [
+      { rank: 'normal', mainsnak: { snaktype: 'value', datavalue: { value: { time: '+1950-03-04T00:00:00Z', precision: 11 } } } },
+      { rank: 'deprecated', mainsnak: { snaktype: 'value', datavalue: { value: { time: '+1951-00-00T00:00:00Z', precision: 9 } } } },
+      { rank: 'normal', mainsnak: { snaktype: 'somevalue' } },
+    ] } }
+    expect(timeValues(entity, 'P569')).toEqual([
+      { qid: null, rank: 'normal', label: '1950-03-04' },
+      { qid: null, rank: 'normal', unknown: true },
+      { qid: null, rank: 'deprecated', label: '1951' },
+    ])
+  })
+})
+
+describe('editPreview of a date', () => {
+  it('names the date without an item id', () => {
+    expect(editPreview({ name: 'Ivan', qid: 'Q42', property: 'P569', value: parseDate('1950'), referenceUrl: '' })).toBe('Ivan (Q42): date of birth = 1950, without reference.')
   })
 })

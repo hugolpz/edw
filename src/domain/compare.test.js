@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ageBand, deathYear, inYears, compare, compareMatrix, timeSeries } from './compare.js'
+import { ageBand, deathYear, inYears, inAges, clampAges, AGE_MIN, AGE_MAX, compare, compareMatrix, timeSeries } from './compare.js'
 
 let id = 0
 const rec = (country, deathType, age = 60, year = 2000) => ({
@@ -94,5 +94,33 @@ describe('timeSeries', () => {
     expect(series.points[2].flagged).toBe(true)
     expect(series.points[0].flagged).toBe(false)
     expect(series.onset).toBe(2000)
+  })
+})
+
+describe('inAges', () => {
+  it('keeps ages at death within the range, bounds included', () => {
+    expect(inAges({ age: 18 }, 18, 70)).toBe(true)
+    expect(inAges({ age: 70 }, 18, 70)).toBe(true)
+    expect(inAges({ age: 71 }, 18, 70)).toBe(false)
+    expect(inAges({ age: 17 }, 18, 70)).toBe(false)
+  })
+
+  it('always keeps people whose age is unknown', () => {
+    expect(inAges({ age: null }, 18, 70)).toBe(true)
+    expect(inAges({ age: undefined }, 18, 70)).toBe(true)
+    expect(inAges({ age: null }, AGE_MIN, AGE_MAX)).toBe(true)
+    expect(inAges({ age: 95 }, AGE_MIN, AGE_MAX)).toBe(true)
+  })
+})
+
+describe('clampAges', () => {
+  it('keeps a range within the bounds, lowest first', () => {
+    expect(clampAges(18, 70)).toEqual([18, 70])
+    expect(clampAges(70, 18)).toEqual([18, 70])
+    expect(clampAges(-5, 300)).toEqual([AGE_MIN, AGE_MAX])
+  })
+  it('reads an empty or invalid box as the nearest bound', () => {
+    expect(clampAges(NaN, 70)).toEqual([AGE_MIN, 70])
+    expect(clampAges(18, NaN)).toEqual([18, AGE_MAX])
   })
 })

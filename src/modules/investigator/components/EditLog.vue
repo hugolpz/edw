@@ -9,7 +9,7 @@ const time = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit
 </script>
 
 <template>
-  <section v-if="store.edits.length" class="hud-panel" aria-label="Your edits">
+  <section v-if="store.edits.length" id="your-edits" class="hud-panel" aria-label="Your edits">
     <h2 class="hud-title">Your edits this visit · {{ store.edits.length }}</h2>
     <ol class="mt-2 space-y-1 text-sm">
       <li v-for="e in store.edits" :key="`${e.qid}-${e.property}-${e.revid}`">

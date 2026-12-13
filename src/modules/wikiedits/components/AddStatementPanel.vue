@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '../../auth/store.js'
 import { AuthExpiredError } from '../../auth/wikiApi.js'
-import { EDITABLE, editPreview, itemValues } from '../data/claims.js'
+import { EDITABLE, editPreview, isDateProperty, itemValues, parseDate, timeValues } from '../data/claims.js'
 import { addStatement, fetchEntity, fetchLabels } from '../data/editApi.js'
 import EntitySearch from './EntitySearch.vue'
 
@@ -22,6 +22,11 @@ const auth = useAuthStore()
 const property = ref(props.initialProperty)
 const current = ref({ status: 'loading', values: {}, labels: {}, error: '' })
 const value = ref(null)
+const dateText = ref('') // typed date, for date properties
+const isDate = computed(() => isDateProperty(property.value))
+watch(dateText, (t) => {
+  if (isDate.value) value.value = parseDate(t)
+})
 const referenceUrl = ref('')
 const status = ref('idle') // idle | saving | done | existing
 const error = ref('')
@@ -34,7 +39,7 @@ async function loadCurrent() {
   const qid = props.qid
   try {
     const entity = await fetchEntity(qid, { props: 'info|claims' })
-    const values = Object.fromEntries(Object.keys(EDITABLE).map((p) => [p, itemValues(entity, p)]))
+    const values = Object.fromEntries(Object.keys(EDITABLE).map((p) => [p, isDateProperty(p) ? timeValues(entity, p) : itemValues(entity, p)]))
     const labels = await fetchLabels(Object.values(values).flat().map((v) => v.qid))
     if (qid === props.qid) current.value = { status: 'ready', values, labels, error: '' }
   } catch (e) {
@@ -44,6 +49,7 @@ async function loadCurrent() {
 
 function reset() {
   value.value = null
+  dateText.value = ''
   referenceUrl.value = ''
   status.value = 'idle'
   error.value = ''
@@ -59,6 +65,7 @@ watch(() => props.qid, () => {
 watch(() => props.initialProperty, (p) => (property.value = p))
 watch(property, () => {
   value.value = null
+  dateText.value = ''
   status.value = 'idle'
   error.value = ''
 })
@@ -77,7 +84,7 @@ const finding = computed(() =>
 )
 const links = computed(() => (showAllLinks.value ? props.sourceLinks : props.sourceLinks.slice(0, LINKS_SHOWN)))
 
-const valueLabel = (v) => (v.unknown ? 'unknown value' : (current.value.labels[v.qid]?.label ?? v.qid))
+const valueLabel = (v) => (v.unknown ? 'unknown value' : v.label ?? current.value.labels[v.qid]?.label ?? v.qid)
 function shortUrl(url) {
   try {
     const u = new URL(url)
@@ -93,7 +100,7 @@ async function save() {
   status.value = 'saving'
   error.value = ''
   const text = preview.value
-  const send = () => addStatement({ qid: props.qid, property: property.value, value: value.value.qid, referenceUrl: referenceUrl.value.trim(), token: auth.token })
+  const send = () => addStatement({ qid: props.qid, property: property.value, value: isDate.value ? value.value : value.value.qid, referenceUrl: referenceUrl.value.trim(), token: auth.token })
   try {
     let result
     try {
@@ -118,9 +125,9 @@ async function save() {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div id="edit-wikidata" class="space-y-4">
     <!-- What Wikidata says now -->
-    <div class="rounded border border-white/10 p-3">
+    <div id="wikidata-now" class="rounded border border-white/10 p-3">
       <p class="hud-label">
         On Wikidata now ·
         <a class="underline" :href="`https://www.wikidata.org/wiki/${qid}`" target="_blank" rel="noopener">{{ qid }} ↗</a>
@@ -149,7 +156,7 @@ async function save() {
             <td v-if="finding" class="py-1">
               <template v-if="finding.property === p">
                 <p class="font-semibold text-[var(--good)]">
-                  + {{ finding.value.label }} <span class="font-normal text-[var(--ink-2)]">{{ finding.value.qid }}</span>
+                  + {{ finding.value.label }} <span v-if="finding.value.qid" class="font-normal text-[var(--ink-2)]">{{ finding.value.qid }}</span>
                 </p>
                 <p v-if="finding.url" class="text-xs text-[var(--ink-2)]">
                   reference
@@ -175,9 +182,9 @@ async function save() {
       <span class="text-[var(--ink-2)]">to add a missing value from here. Edits are made under your own account.</span>
     </div>
 
-    <form v-else class="space-y-4" @submit.prevent="save">
+    <form v-else id="edit-form" class="space-y-4" @submit.prevent="save">
       <!-- 1. Property -->
-      <fieldset>
+      <fieldset id="edit-property">
         <legend class="hud-label">1 · What to add</legend>
         <div class="mt-1 flex flex-wrap gap-2">
           <button
@@ -200,16 +207,23 @@ async function save() {
 
       <template v-if="!existing.length">
         <!-- 2. Value -->
-        <fieldset>
+        <fieldset id="edit-value">
           <legend class="hud-label">2 · Value of {{ EDITABLE[property] }}</legend>
-          <p class="mt-1 text-xs text-[var(--ink-2)]">
-            Pick a frequent value or search Wikidata. Prefer the most precise item the source supports (for example “myocardial infarction” rather than “disease”).
-          </p>
-          <EntitySearch v-model="value" class="mt-2" :label="`Search Wikidata for a ${EDITABLE[property]}`" :suggestions="suggestions[property] ?? []" />
+          <template v-if="isDate">
+            <p class="mt-1 text-xs text-[var(--ink-2)]">Type the date as precise as the source gives it: a year (1950), a month (1950-03) or a day (1950-03-04). Gregorian calendar.</p>
+            <input v-model="dateText" class="hud-control mt-2 w-40" :class="dateText && !value ? 'border-[var(--alert)]' : ''" placeholder="YYYY-MM-DD" inputmode="numeric" :aria-invalid="!!dateText && !value" aria-label="Date of birth" />
+            <p v-if="dateText && !value" class="mt-1 text-sm text-[var(--alert)]">Not a valid past date: use YYYY, YYYY-MM or YYYY-MM-DD.</p>
+          </template>
+          <template v-else>
+            <p class="mt-1 text-xs text-[var(--ink-2)]">
+              Pick a frequent value or search Wikidata. Prefer the most precise item the source supports (for example “myocardial infarction” rather than “disease”).
+            </p>
+            <EntitySearch v-model="value" class="mt-2" :label="`Search Wikidata for a ${EDITABLE[property]}`" :suggestions="suggestions[property] ?? []" />
+          </template>
         </fieldset>
 
         <!-- 3. Reference -->
-        <fieldset>
+        <fieldset id="edit-source">
           <legend class="hud-label">3 · Source (reference URL, strongly recommended)</legend>
           <input
             v-model="referenceUrl"
@@ -241,12 +255,12 @@ async function save() {
         </fieldset>
 
         <!-- 4. Save: the check is the "Your findings" column above -->
-        <fieldset>
+        <fieldset id="edit-save">
           <legend class="hud-label">4 · Save</legend>
           <p class="mt-1 text-xs text-[var(--ink-2)]">{{ value ? 'Check “Your findings” in the table above, then save.' : 'Pick a value first.' }}</p>
           <div class="mt-2 flex flex-wrap items-center gap-3">
             <button class="hud-button" type="submit" :disabled="!canSave">{{ status === 'saving' ? 'Saving…' : `Save to Wikidata as ${auth.userName}` }}</button>
-            <button v-if="value || referenceUrl" class="text-sm underline" type="button" @click="reset">Clear</button>
+            <button v-if="value || dateText || referenceUrl" class="text-sm underline" type="button" @click="reset">Clear</button>
           </div>
         </fieldset>
       </template>
@@ -255,7 +269,7 @@ async function save() {
       <p v-if="error" class="text-sm text-[var(--alert)]" role="alert">Not saved: {{ error }}</p>
     </form>
 
-    <p v-if="lastSave" class="rounded border border-[var(--good)] p-2 text-sm" role="status">
+    <p v-if="lastSave" id="edit-saved" class="rounded border border-[var(--good)] p-2 text-sm" role="status">
       Saved: {{ lastSave.preview }}
       <a v-if="lastSave.revid" class="underline" :href="`https://www.wikidata.org/w/index.php?diff=${lastSave.revid}`" target="_blank" rel="noopener">See the edit ↗</a>
     </p>

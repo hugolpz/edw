@@ -1,7 +1,8 @@
 <script setup>
 import { ref } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useDashboardStore, YEAR_MIN, YEAR_MAX, ANALYZED_TYPES } from '../stores/dashboard.js'
+import { useDashboardStore, YEAR_MIN, YEAR_MAX, ANALYZED_TYPES, DEFAULT_AGES } from '../stores/dashboard.js'
+import AgeRange from './AgeRange.vue'
 import { ACTIVITIES } from '../domain/classify.js'
 import { COUNTRIES } from '../domain/countries.js'
 
@@ -29,11 +30,11 @@ async function share() {
 </script>
 
 <template>
-  <section class="hud-panel flex flex-wrap items-end gap-4" aria-label="Controls">
+  <section id="controls" class="hud-panel flex flex-wrap items-end gap-4" aria-label="Controls">
     <label class="flex flex-col gap-1">
       <span class="hud-label">Country</span>
       <select class="hud-control" :value="focus.country" @change="store.setFocus($event.target.value)">
-        <option v-for="(name, id) in COUNTRIES" :key="id" :value="id">{{ name }}</option>
+        <option v-for="id in store.loaded" :key="id" :value="id">{{ COUNTRIES[id] }}</option>
       </select>
     </label>
     <label class="flex flex-col gap-1">
@@ -56,6 +57,7 @@ async function share() {
         <option :value="false">all deaths</option>
       </select>
     </label>
+    <AgeRange :min="filters.ageMin" :max="filters.ageMax" :default-min="DEFAULT_AGES.ageMin" :default-max="DEFAULT_AGES.ageMax" @change="store.setAges" />
     <div class="flex flex-col gap-1">
       <span class="hud-label">Years of death</span>
       <div class="flex items-center gap-2">
@@ -86,9 +88,9 @@ async function share() {
       {{ playing ? '❚❚ Pause' : '▶ Replay' }}
     </button>
     <button class="hud-button border-[var(--axis)] bg-transparent" @click="store.resetYears()">All years</button>
-    <div class="ml-auto flex items-center gap-2">
+    <div id="share" class="ml-auto flex items-center gap-2">
       <span v-if="shared" class="text-sm text-[var(--good)]" role="status">{{ shared }}</span>
-      <button class="hud-button" type="button" title="Copy a link to this view: country, death type, activity, shares and years" @click="share">Share ↗</button>
+      <button class="hud-button" type="button" title="Copy a link to this view: country, death type, activity, shares, years and ages" @click="share">Share ↗</button>
     </div>
   </section>
 </template>

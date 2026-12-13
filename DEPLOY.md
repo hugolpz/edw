@@ -8,10 +8,11 @@ command has changed.
 The service has two parts:
 
 - **web service**: `server/index.mjs` (no dependencies) serves the built app
-  (`dist/`) and the dataset (`public/data/elites.json`). It runs as the job
+  (`dist/`) and the dataset (`public/data/index.json` and
+  `public/data/countries/<QID>.json`), gzipped. It runs as the job
   named `webservice`.
 - **data jobs**: the data commands (`scripts/countries.js`, see README) download
-  from Wikidata into `data/raw/` and write `public/data/elites.json`.
+  from Wikidata into `data/raw/` and write the dataset in `public/data/`.
 
 A job's `--command` is not run through a shell, so `cd … && …` does not work
 there. Two wrappers in `scripts/toolforge/` do it instead:
@@ -72,7 +73,7 @@ toolforge jobs run fetch --image node20 --mem 2Gi \
 tail -f ~/www/js/data/fetch.log       # done when it says "Saved … people"
 ```
 
-Start the site (it shows "Could not load data/elites.json" until the download is done):
+Start the site (it shows "No dataset yet" until the download is done):
 
 ```bash
 toolforge jobs run --webservice --image node20
@@ -187,12 +188,12 @@ refused.
 ## Check
 
 - <https://edw.toolforge.org/version>: the commit running.
-- <https://edw.toolforge.org/data/elites.json>: the dataset (404 until the first fetch).
+- <https://edw.toolforge.org/data/index.json>: the dataset index (404 until the first fetch).
 - <https://edw.toolforge.org/auth/config>: login on or off.
 
 ## Local development
 
-`npm run dev` serves the app and `public/data/elites.json` on
+`npm run dev` serves the app and the dataset in `public/data/` on
 <http://localhost:8079/> (it refuses to start on another port). For login,
 put the local consumer in `.env`, `VITE_OAUTH_CLIENT_ID`,
 `VITE_OAUTH_REDIRECT_URI=http://localhost:8079/oauth/wikimedia/success`,
