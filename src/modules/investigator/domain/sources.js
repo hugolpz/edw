@@ -27,11 +27,11 @@ export function sourcePages(sitelinks = {}, countries = []) {
 }
 
 /** Web searches to open in a new tab (their results are not read by the tool). */
-export function searchLinks(name, year) {
-  const q = (extra) => new URLSearchParams({ q: `"${name}" ${extra}`.trim() }).toString()
+export function searchLinks(name) {
+  const q = (extra) => new URLSearchParams({ q: `"${name}" ${extra}` }).toString()
   return [
-    { label: 'Google', url: `https://www.google.com/search?${q(`${year ?? ''} death`)}` },
-    { label: 'Google News', url: `https://news.google.com/search?${q(`${year ?? ''}`)}` },
+    { label: 'Google', url: `https://www.google.com/search?${q('death and cause')}` },
+    { label: 'Google News', url: `https://news.google.com/search?${q('death')}` },
   ]
 }
 

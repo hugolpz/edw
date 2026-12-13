@@ -13,7 +13,7 @@ const store = useInvestigatorStore()
 const person = computed(() => store.selected)
 // Start the form on the gap being investigated (its first property when it has two).
 const initialProperty = computed(() => MISSING[store.filters.missing].properties[0])
-const links = computed(() => (person.value ? searchLinks(person.value.name, deathYear(person.value)) : []))
+const links = computed(() => (person.value ? searchLinks(person.value.name) : []))
 const MAX_HITS = 30
 const facts = useFactsStore()
 // English Wikipedia when it has the person, else up to 3 from the largest Wikipedias.

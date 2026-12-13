@@ -20,11 +20,11 @@ describe('sourcePages', () => {
 })
 
 describe('searchLinks', () => {
-  it('builds Google and Google News searches for the name and the year of death', () => {
-    const links = searchLinks('Ivan Petrov', 2008)
+  it('searches Google for the death and its cause, Google News for the death', () => {
+    const links = searchLinks('Ivan Petrov')
     expect(links.map((l) => l.label)).toEqual(['Google', 'Google News'])
-    expect(links[0].url).toBe('https://www.google.com/search?q=%22Ivan+Petrov%22+2008+death')
-    expect(links[1].url).toContain('https://news.google.com/search?q=')
+    expect(links[0].url).toBe('https://www.google.com/search?q=%22Ivan+Petrov%22+death+and+cause')
+    expect(links[1].url).toBe('https://news.google.com/search?q=%22Ivan+Petrov%22+death')
   })
 })
 

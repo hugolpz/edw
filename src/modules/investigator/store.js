@@ -6,7 +6,8 @@ import { useAuthStore } from '../auth/store.js'
 import { AuthExpiredError } from '../auth/wikiApi.js'
 import { loadKeywords, saveKeywords } from '../wikiedits/data/editApi.js'
 import { normalizeKeywords } from '../wikiedits/data/keywordPage.js'
-import { findGaps, gapSummary, inScope, MISSING } from './domain/gaps.js'
+import { findGaps, gapSummary, inScope, matchesSearch, MISSING } from './domain/gaps.js'
+import { COUNTRIES } from '../../domain/countries.js'
 import { useFactsStore } from '../../stores/facts.js'
 import { countHits, DEFAULT_KEYWORDS, keywordContexts } from './domain/keywords.js'
 import { fetchPage, fetchSitelinks, fetchSourceLinks, fetchSources } from './data/wikipedia.js'
@@ -43,7 +44,13 @@ export const useInvestigatorStore = defineStore('investigator', () => {
   let sourceController = null
 
   const facts = useFactsStore()
-  const gaps = computed(() => findGaps(dashboard.records, { ...filters, from: YEAR_MIN, to: YEAR_MAX, edited: edited.value, facts: facts.byId }))
+  // Free-text search in the case files: name, year, country, cause... (see matchesSearch).
+  const search = ref('')
+  const countryName = (qid) => COUNTRIES[qid] ?? ''
+  const allGaps = computed(() => findGaps(dashboard.records, { ...filters, from: YEAR_MIN, to: YEAR_MAX, edited: edited.value, facts: facts.byId }))
+  const gaps = computed(() =>
+    search.value.trim() ? allGaps.value.filter((r) => matchesSearch(r, search.value, { countryName, facts: facts.byId[r.id] })) : allGaps.value,
+  )
   const summary = computed(() =>
     gapSummary(
       dashboard.records.filter((r) => !edited.value.has(r.id) && inAges(r, filters.ageMin, filters.ageMax)),
@@ -112,7 +119,7 @@ export const useInvestigatorStore = defineStore('investigator', () => {
   }
 
   /** Scan the biographies of the first `n` people in the list for the keywords. */
-  async function scanList(n = 20) {
+  async function scanList(n = 100) {
     const people = gaps.value.slice(0, n)
     Object.assign(scan, { status: 'scanning', results: {}, done: 0, total: people.length })
     try {
@@ -188,7 +195,7 @@ export const useInvestigatorStore = defineStore('investigator', () => {
   }
 
   return {
-    filters, gaps, summary, selected, selectedId, sources, hits, keywords, keywordStatus, scan, suggestions, edits, facts, factCheck, checkMore,
+    filters, search, allGaps, gaps, summary, selected, selectedId, sources, hits, keywords, keywordStatus, scan, suggestions, edits, facts, factCheck, checkMore,
     select, scanList, addKeywords, removeKeyword, resetKeywords, saveUserKeywords, markEdited,
   }
 })

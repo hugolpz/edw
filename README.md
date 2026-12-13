@@ -145,20 +145,24 @@ limit the statistics: about 9 in 10 deaths have no recorded cause.
    death, both, sex or gender, ethnic group, date of birth), a nationality, an activity and an age at death (18–70 by
    default, unknown ages kept); a bar per country shows where the gaps are.
 2. **Case files**: the people with that gap, most recent deaths first.
+   A search box narrows them: every word must match one of a person's
+   values (name, QID, country, dates, age, activity, causes, gender, ethnic
+   group), ignoring case and accents, such as `2022 russia journalism`.
    Gender (P21) and ethnic group (P172) are not in the dataset: they are
    read from the Wikidata Query Service for the people in focus, 1,000 at a
    time ("Check 1,000 more"), and the counts only cover people checked.
 3. **Sources**: for the selected person, the Wikipedia biographies in English
    and in the languages of their countries (link, lead section, categories,
-   with death-related categories highlighted), plus Google and Google News
-   searches that open in a new tab (the tool does not read search results).
+   with death-related categories highlighted), plus a Google search for
+   `"<name>" death and cause` and a Google News search for `"<name>" death`,
+   opened in a new tab (the tool does not read search results).
 4. **Keywords**: each biography is scanned for your keywords; every hit is
    shown with up to 12 words before and after, within its sentence. Sentences
    end at Latin and non-Latin marks (Chinese and Japanese 。！？, Hindi ।,
    Arabic ؟, Urdu ۔, Armenian ։, Amharic ።, Burmese ။, Khmer ។) and at line
    breaks; initials and abbreviations such as "A. Petrov" or "Dr." do not
-   end a sentence. "Scan the first 20 people" counts
-   hits across the list. Logged-in users can save their keywords to their
+   end a sentence. "Scan the first 100 people" counts
+   hits across the list (the people the case files search leaves, if any). Logged-in users can save their keywords to their
    Meta page `User:<name>/edw`, and get them back on their next visit.
 5. **Edit Wikidata**: the form first shows what the item already says
    (cause and manner of death, sex or gender, ethnic group, date of birth).

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { MISSING, isMissing, findGaps, gapSummary } from './gaps.js'
+import { MISSING, isMissing, findGaps, gapSummary, matchesSearch } from './gaps.js'
 
 const rec = (id, country, { causes = [], manners = [], death = '2000-01-01T00:00:00Z', activity = 'politics', age = 60 } = {}) => ({
   id, name: id, countries: [country], causes, manners, death, activity, age,
@@ -70,5 +70,37 @@ describe('gaps read from Wikidata on demand', () => {
     const records = [rec('a', 'Q1'), rec('b', 'Q1'), rec('c', 'Q1')]
     expect(findGaps(records, { missing: 'gender', facts, from: 1900, to: 2026 }).map((r) => r.id)).toEqual(['a'])
     expect(gapSummary(records, ['Q1'], 'ethnic', facts)).toEqual([{ country: 'Q1', total: 2, missing: 1, share: 0.5 }])
+  })
+})
+
+describe('matchesSearch', () => {
+  const r = {
+    id: 'Q4446105', name: 'Vladimir Sungorkin', countries: ['Q159'], activity: 'journalism', age: 68,
+    death: '2022-08-16T00:00:00Z', birth: '1954-01-01T00:00:00Z', causes: ['Q12202'], manners: [], causeLabels: ['stroke'],
+  }
+  const context = { countryName: (q) => ({ Q159: 'Russia' })[q], facts: { gender: [{ qid: 'Q6581097', label: 'male' }], ethnic: [], causes: [], manners: [] } }
+
+  it('keeps everyone when the search is empty', () => {
+    expect(matchesSearch(r, '', context)).toBe(true)
+    expect(matchesSearch(r, '   ', context)).toBe(true)
+  })
+
+  it('matches any value: name, QID, country, years, age, activity, cause, gender', () => {
+    for (const q of ['sungor', 'q4446105', 'russia', '2022', '2022-08', '1954', '68', 'journalism', 'stroke', 'male']) {
+      expect(matchesSearch(r, q, context), q).toBe(true)
+    }
+    expect(matchesSearch(r, 'ukraine', context)).toBe(false)
+  })
+
+  it('matches a number as a whole year, age or day, not inside a QID or another number', () => {
+    expect(matchesSearch({ ...r, id: 'Q12022490', death: '1956-07-22T00:00:00Z' }, '2022', context)).toBe(false)
+    expect(matchesSearch({ ...r, age: 70, birth: '1968-01-01T00:00:00Z' }, '68', context)).toBe(false)
+    expect(matchesSearch(r, '16', context)).toBe(true) // day of death
+  })
+
+  it('needs every word to match, ignoring case and accents', () => {
+    expect(matchesSearch(r, 'VLADIMIR 2022', context)).toBe(true)
+    expect(matchesSearch(r, 'vladimir 2021', context)).toBe(false)
+    expect(matchesSearch({ ...r, name: 'José Núñez' }, 'jose nunez', context)).toBe(true)
   })
 })

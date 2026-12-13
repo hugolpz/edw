@@ -20,8 +20,19 @@ const hitTitle = (r) => Object.entries(r.counts).map(([k, n]) => `${k}: ${n}`).j
   <section id="case-files" class="hud-panel space-y-2" aria-label="People">
     <h2 class="hud-title">03 · Case files</h2>
     <p class="text-sm text-[var(--ink-2)]">
-      {{ store.gaps.length.toLocaleString('en') }} people without {{ MISSING[store.filters.missing].label }}, most recent deaths first<template v-if="store.gaps.length > LIMIT"> (first {{ LIMIT }} shown)</template>.
+      {{ store.allGaps.length.toLocaleString('en') }} people without {{ MISSING[store.filters.missing].label }}, most recent deaths first<template v-if="store.search.trim()">; {{ store.gaps.length.toLocaleString('en') }} match the search</template><template v-if="store.gaps.length > LIMIT"> (first {{ LIMIT }} shown)</template>.
     </p>
+    <label class="flex items-center gap-2 text-sm">
+      <span class="hud-label">Search</span>
+      <input
+        id="case-search"
+        v-model="store.search"
+        type="search"
+        class="hud-control w-full max-w-md"
+        placeholder="Name, year, country, cause, gender…"
+        title="Every word must match one of the person's values: name, QID, country, date of death or birth, age, activity, cause or manner of death, gender, ethnic group. Case and accents are ignored."
+      />
+    </label>
     <p v-if="store.factCheck.needed" class="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-2)]" role="status">
       Read from Wikidata for {{ store.factCheck.checked.toLocaleString('en') }} of {{ store.factCheck.total.toLocaleString('en') }} people in this focus (not in the dataset).
       <span v-if="store.facts.pending">Reading {{ store.facts.pending }}…</span>
@@ -63,6 +74,7 @@ const hitTitle = (r) => Object.entries(r.counts).map(([k, n]) => `${k}: ${n}`).j
           </tr>
         </tbody>
       </table>
+      <p v-if="!shown.length && store.search.trim()" class="py-2 text-sm text-[var(--ink-2)]">No one matches "{{ store.search }}".</p>
     </div>
   </section>
 </template>

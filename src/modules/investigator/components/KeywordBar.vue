@@ -33,7 +33,7 @@ function add() {
     <p v-if="!auth.loggedIn && auth.enabled" class="text-sm text-[var(--ink-2)]">Log in to keep your keywords on Meta (User:&lt;you&gt;/edw).</p>
     <p v-if="store.keywordStatus" class="text-sm" role="status">{{ store.keywordStatus }}</p>
     <div class="flex items-center gap-3 border-t border-white/10 pt-3">
-      <button class="hud-button" type="button" :disabled="store.scan.status === 'scanning' || !store.gaps.length" @click="store.scanList(20)">Scan the first 20 people</button>
+      <button class="hud-button" type="button" :disabled="store.scan.status === 'scanning' || !store.gaps.length" @click="store.scanList(100)">Scan the first {{ Math.min(100, store.gaps.length) }} people</button>
       <span v-if="store.scan.status === 'scanning'" class="num text-sm" role="status">{{ store.scan.done }} / {{ store.scan.total }}</span>
       <span v-else-if="store.scan.status === 'done'" class="text-sm text-[var(--ink-2)]">Hit counts are shown in the list.</span>
     </div>

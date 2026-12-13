@@ -53,3 +53,37 @@ export function gapSummary(records, countries, missing, facts = {}) {
     return { country, total: mine.length, missing: gaps, share: mine.length ? gaps / mine.length : 0 }
   })
 }
+
+/** Lower case, without accents: "José" -> "jose". */
+const fold = (text) => String(text).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+/**
+ * Does the person match a free-text search? Every word of `query` must
+ * appear in one of their values: name, QID, countries, dates of death and
+ * birth, age, activity, causes and manners, and the gender and ethnic group
+ * read from Wikidata (`facts`). Case and accents are ignored. A word made
+ * of digits only must be a whole year, age or day ("2022", "68", "7").
+ */
+export function matchesSearch(record, query, { countryName = () => '', facts = null } = {}) {
+  const words = fold(query).split(/\s+/).filter(Boolean)
+  if (!words.length) return true
+  const labels = (list) => (list ?? []).map((v) => v.label)
+  const values = [
+    record.name,
+    record.id,
+    ...record.countries.flatMap((c) => [c, countryName(c)]),
+    record.death?.slice(0, 10),
+    record.birth?.slice(0, 10),
+    record.age,
+    record.activity,
+    ...(record.causeLabels ?? []),
+    ...labels(facts?.gender),
+    ...labels(facts?.ethnic),
+    ...labels(facts?.causes),
+    ...labels(facts?.manners),
+  ]
+  const text = fold(values.filter((v) => v !== null && v !== undefined && v !== '').join('\n'))
+  // A number alone is a year, an age or a day: it must be a whole token, not part of a QID or a longer number.
+  const tokens = new Set(text.split(/[^\p{L}\p{N}]+/u))
+  return words.every((w) => (/^\d+$/.test(w) ? tokens.has(w) || tokens.has(w.padStart(2, '0')) : text.includes(w)))
+}
